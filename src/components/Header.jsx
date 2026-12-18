@@ -1,39 +1,75 @@
-// 상단 헤더에서 사이트 제목, Google 로그인/권한 상태 표시, 그리고 연구 자료/콘텐츠 초고 탭 전환을 담당합니다.
+// 상단 헤더에서 사이트 제목, 3단계 권한(관리자·연구원·방문자) 로그인 상태, 그리고 통합 연구실 탭 전환을 담당합니다.
 
 import {
   BookOpen,
+  CalendarDays,
   Eye,
   FileText,
-  Lightbulb,
+  FolderKanban,
+  LayoutDashboard,
   LogIn,
   LogOut,
+  ScrollText,
+  Shield,
   ShieldCheck,
+  UserCheck,
 } from 'lucide-react'
 
 export default function Header({
   activeTab,
   onChangeTab,
-  researchCount,
-  ideasCount,
+  counts,
   user,
-  isAdmin,
+  userRole,
   authLoading,
   onLogin,
   onLogout,
 }) {
+  const isAdmin = userRole === 'admin'
+  const isMember = userRole === 'member'
+  const canAccessLab = isAdmin || isMember
+
   const tabs = [
+    {
+      id: 'dashboard',
+      label: '대시보드 · AI',
+      count: null,
+      icon: LayoutDashboard,
+    },
+    {
+      id: 'topics',
+      label: '연구 주제 · 업무',
+      count: counts.topics + counts.tasks,
+      icon: FolderKanban,
+    },
+    {
+      id: 'meetings',
+      label: '미팅 기록',
+      count: counts.meetings,
+      icon: CalendarDays,
+    },
     {
       id: 'research',
       label: '연구 자료',
-      count: researchCount,
+      count: counts.research,
       icon: FileText,
     },
     {
       id: 'ideas',
-      label: '콘텐츠 초고 & 아이디어',
-      count: ideasCount,
-      icon: Lightbulb,
+      label: '논문 · 초고 현황',
+      count: counts.ideas,
+      icon: ScrollText,
     },
+    ...(canAccessLab
+      ? [
+          {
+            id: 'admin',
+            label: '권한 · 보안 관리',
+            count: null,
+            icon: Shield,
+          },
+        ]
+      : []),
   ]
 
   return (
@@ -46,10 +82,10 @@ export default function Header({
             </div>
             <div>
               <h1 className="text-lg font-bold tracking-tight text-slate-900 sm:text-xl">
-                나만의 연구 아카이브 &amp; 아이디어 노트
+                나만의 연구 아카이브 &amp; 연구실 워크스페이스
               </h1>
               <p className="text-xs text-slate-500">
-                연구 자료 정리부터 콘텐츠 초고 구상까지 한곳에서 관리하세요
+                주제·업무·미팅·연구자료·논문 현황 통합 관리 및 AI 분석 플랫폼
               </p>
             </div>
           </div>
@@ -64,7 +100,12 @@ export default function Header({
                 {isAdmin ? (
                   <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-200 bg-emerald-50 px-3 py-1.5 text-xs font-semibold text-emerald-800">
                     <ShieldCheck className="h-3.5 w-3.5 text-emerald-600" />
-                    <span>관리자 모드</span>
+                    <span>관리자(PI) 모드</span>
+                  </span>
+                ) : isMember ? (
+                  <span className="inline-flex items-center gap-1.5 rounded-full border border-indigo-200 bg-indigo-50 px-3 py-1.5 text-xs font-semibold text-indigo-800">
+                    <UserCheck className="h-3.5 w-3.5 text-indigo-600" />
+                    <span>연구원 멤버 모드</span>
                   </span>
                 ) : (
                   <span className="inline-flex items-center gap-1.5 rounded-full border border-amber-200 bg-amber-50 px-3 py-1.5 text-xs font-semibold text-amber-800">
@@ -98,14 +139,14 @@ export default function Header({
                   className="inline-flex items-center gap-1.5 rounded-xl bg-slate-900 px-3.5 py-2 text-xs font-semibold text-white shadow-xs transition hover:bg-slate-800"
                 >
                   <LogIn className="h-3.5 w-3.5" />
-                  <span>관리자 로그인</span>
+                  <span>연구실 로그인</span>
                 </button>
               </>
             )}
           </div>
         </div>
 
-        <nav className="-mb-px flex gap-2 overflow-x-auto" aria-label="주요 메뉴">
+        <nav className="-mb-px flex gap-1.5 overflow-x-auto" aria-label="주요 메뉴">
           {tabs.map((tab) => {
             const Icon = tab.icon
             const isActive = activeTab === tab.id
@@ -114,7 +155,7 @@ export default function Header({
                 key={tab.id}
                 type="button"
                 onClick={() => onChangeTab(tab.id)}
-                className={`inline-flex shrink-0 items-center gap-2 border-b-2 px-4 py-3 text-sm font-semibold transition-colors ${
+                className={`inline-flex shrink-0 items-center gap-2 border-b-2 px-3.5 py-3 text-sm font-semibold transition-colors ${
                   isActive
                     ? 'border-slate-900 text-slate-900'
                     : 'border-transparent text-slate-500 hover:border-slate-300 hover:text-slate-700'
@@ -122,15 +163,17 @@ export default function Header({
               >
                 <Icon className="h-4 w-4" />
                 <span>{tab.label}</span>
-                <span
-                  className={`rounded-full px-2 py-0.5 text-xs font-medium ${
-                    isActive
-                      ? 'bg-slate-900 text-white'
-                      : 'bg-slate-100 text-slate-600'
-                  }`}
-                >
-                  {tab.count}
-                </span>
+                {tab.count !== null && (
+                  <span
+                    className={`rounded-full px-2 py-0.5 text-xs font-medium ${
+                      isActive
+                        ? 'bg-slate-900 text-white'
+                        : 'bg-slate-100 text-slate-600'
+                    }`}
+                  >
+                    {tab.count}
+                  </span>
+                )}
               </button>
             )
           })}

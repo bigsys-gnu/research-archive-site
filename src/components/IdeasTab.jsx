@@ -1,8 +1,10 @@
-// 콘텐츠 초고와 아이디어를 상태별·태그별로 조회하고 관리자 권한에 따라 편집하며 4교시 Gemini 연동 자리를 안내하는 화면입니다.
+// 논문 작성 현황과 콘텐츠 초고·아이디어를 상태별·주제별로 관리하고 AI 초고 분석과 연결하는 화면입니다.
 
 import {
+  Award,
   BookMarked,
   Eye,
+  FolderKanban,
   Globe,
   Lock,
   Pencil,
@@ -11,6 +13,7 @@ import {
   Sparkles,
   Tag,
   Trash2,
+  User,
   X,
 } from 'lucide-react'
 import { useMemo, useState } from 'react'
@@ -20,6 +23,9 @@ const STATUS_BADGE_STYLES = {
   아이디어: 'bg-amber-50 text-amber-800 ring-1 ring-amber-200',
   '초고 작성 중': 'bg-sky-50 text-sky-800 ring-1 ring-sky-200',
   '발행 준비': 'bg-emerald-50 text-emerald-800 ring-1 ring-emerald-200',
+  '투고 준비': 'bg-indigo-50 text-indigo-800 ring-1 ring-indigo-200',
+  '심사 중': 'bg-violet-50 text-violet-800 ring-1 ring-violet-200',
+  '게재 완료': 'bg-teal-50 text-teal-800 ring-1 ring-teal-200',
 }
 
 /**
@@ -67,11 +73,15 @@ function MarkdownPreview({ text }) {
 export default function IdeasTab({
   items,
   researchItems,
+  topics,
+  canEditLab,
   isAdmin,
+  currentUserEmail,
   onAdd,
   onEdit,
   onDelete,
   onTogglePublic,
+  onOpenAiAnalysis,
 }) {
   const [searchQuery, setSearchQuery] = useState('')
   const [selectedStatus, setSelectedStatus] = useState('전체')
@@ -83,6 +93,12 @@ export default function IdeasTab({
     researchItems.forEach((res) => map.set(res.id, res))
     return map
   }, [researchItems])
+
+  const topicMap = useMemo(() => {
+    const map = new Map()
+    topics.forEach((topic) => map.set(topic.id, topic))
+    return map
+  }, [topics])
 
   const allTags = useMemo(() => {
     const tagSet = new Set()
@@ -104,49 +120,51 @@ export default function IdeasTab({
       if (!query) return true
       const inTitle = item.title.toLowerCase().includes(query)
       const inContent = item.content.toLowerCase().includes(query)
+      const inLead = (item.leadName || '').toLowerCase().includes(query)
+      const inVenue = (item.targetVenue || '').toLowerCase().includes(query)
       const inTags = (item.tags || []).some((tag) =>
         tag.toLowerCase().includes(query),
       )
-      return inTitle || inContent || inTags
+      return inTitle || inContent || inLead || inVenue || inTags
     })
   }, [items, searchQuery, selectedStatus, selectedTag])
 
   return (
     <section className="space-y-6">
-      {/* 상단 액션, Gemini 예정 배지, 검색 및 상태·태그 필터 */}
       <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5">
         <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
           <div>
             <h2 className="text-base font-bold text-slate-900 sm:text-lg">
-              콘텐츠 초고 &amp; 아이디어 보드
+              논문 작성 현황 &amp; 콘텐츠 초고 보드
             </h2>
             <p className="mt-0.5 text-sm text-slate-500">
-              {isAdmin
-                ? '연구 자료를 바탕으로 글감과 초안을 작성하고 진행 상태를 관리합니다.'
-                : '공개 상태로 전환된 콘텐츠 아이디어와 초안을 열람할 수 있습니다.'}
+              {canEditLab
+                ? '연구 자료와 연결해 논문·콘텐츠 초안을 작성하고 투고/심사 단계까지 추적합니다.'
+                : '공개 상태로 전환된 논문 현황과 콘텐츠 초안을 열람할 수 있습니다.'}
             </p>
           </div>
 
           <div className="flex flex-wrap items-center gap-2.5">
-            <button
-              type="button"
-              disabled
-              title="4교시에 Gemini API를 연결해 참고 자료 기반 초고 자동 생성을 활성화할 예정입니다."
-              className="inline-flex cursor-not-allowed items-center gap-1.5 rounded-xl border border-dashed border-violet-300 bg-violet-50/70 px-3.5 py-2.5 text-xs font-semibold text-violet-700 opacity-85"
-            >
-              <Sparkles className="h-3.5 w-3.5" />
-              <span>AI 초고 생성 · 4교시에 Gemini 연결 예정</span>
-            </button>
+            {canEditLab && (
+              <>
+                <button
+                  type="button"
+                  onClick={onOpenAiAnalysis}
+                  className="inline-flex items-center gap-1.5 rounded-xl border border-violet-200 bg-violet-50 px-3.5 py-2.5 text-xs font-semibold text-violet-700 transition hover:bg-violet-100"
+                >
+                  <Sparkles className="h-3.5 w-3.5" />
+                  <span>AI로 논문·초고 보완점 분석하기</span>
+                </button>
 
-            {isAdmin && (
-              <button
-                type="button"
-                onClick={onAdd}
-                className="inline-flex shrink-0 items-center justify-center gap-2 rounded-xl bg-slate-900 px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-slate-800"
-              >
-                <Plus className="h-4 w-4" />
-                <span>새 아이디어/초고 추가</span>
-              </button>
+                <button
+                  type="button"
+                  onClick={onAdd}
+                  className="inline-flex shrink-0 items-center justify-center gap-2 rounded-xl bg-slate-900 px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-slate-800"
+                >
+                  <Plus className="h-4 w-4" />
+                  <span>새 논문·초고 추가</span>
+                </button>
+              </>
             )}
           </div>
         </div>
@@ -159,7 +177,7 @@ export default function IdeasTab({
                 type="text"
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                placeholder="주제, 본문 내용, 태그로 검색하세요..."
+                placeholder="제목, 본문, 주저자, 목표 학회/저널, 태그로 검색하세요..."
                 className="w-full rounded-xl border border-slate-200 bg-slate-50 py-2.5 pr-9 pl-10 text-sm text-slate-900 placeholder:text-slate-400 focus:border-slate-400 focus:bg-white focus:outline-none"
               />
               {searchQuery && (
@@ -187,7 +205,7 @@ export default function IdeasTab({
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
-            <span className="text-xs font-medium text-slate-500">상태:</span>
+            <span className="text-xs font-medium text-slate-500">단계:</span>
             {['전체', ...IDEA_STATUSES].map((status) => {
               const active = selectedStatus === status
               return (
@@ -233,7 +251,6 @@ export default function IdeasTab({
         </div>
       </div>
 
-      {/* 결과 개수 표시 */}
       <div className="flex items-center justify-between text-xs font-medium text-slate-500">
         <span>
           전체 {items.length}건 중{' '}
@@ -255,16 +272,15 @@ export default function IdeasTab({
         )}
       </div>
 
-      {/* 아이디어/초고 카드 목록 */}
       {filteredItems.length === 0 ? (
         <div className="rounded-2xl border border-dashed border-slate-300 bg-white px-6 py-14 text-center">
           <p className="text-sm font-medium text-slate-700">
-            표시할 초고나 아이디어가 없습니다.
+            표시할 논문이나 초고가 없습니다.
           </p>
           <p className="mt-1 text-xs text-slate-500">
-            {isAdmin
-              ? '필터를 초기화하거나 새로운 글감을 추가해 보세요.'
-              : '공개된 콘텐츠 아이디어가 아직 없거나 검색 조건과 일치하는 항목이 없습니다.'}
+            {canEditLab
+              ? '필터를 초기화하거나 새로운 논문·글감을 추가해 보세요.'
+              : '공개된 논문 현황이 아직 없거나 검색 조건과 일치하는 항목이 없습니다.'}
           </p>
         </div>
       ) : (
@@ -273,6 +289,10 @@ export default function IdeasTab({
             const linkedRefs = (item.sourceRefIds || [])
               .map((refId) => researchMap.get(refId))
               .filter(Boolean)
+            const linkedTopic = item.topicId ? topicMap.get(item.topicId) : null
+            const canDelete =
+              isAdmin ||
+              (canEditLab && item.createdBy === currentUserEmail)
 
             return (
               <article
@@ -290,7 +310,7 @@ export default function IdeasTab({
                       {item.status}
                     </span>
 
-                    {isAdmin ? (
+                    {canEditLab ? (
                       <button
                         type="button"
                         onClick={() => onTogglePublic(item)}
@@ -340,6 +360,29 @@ export default function IdeasTab({
                     {item.title}
                   </h3>
 
+                  {(item.leadName || item.targetVenue || linkedTopic) && (
+                    <div className="mt-2 flex flex-wrap items-center gap-2 text-xs text-slate-600">
+                      {item.leadName && (
+                        <span className="inline-flex items-center gap-1 rounded-md bg-slate-100 px-2 py-0.5 font-medium">
+                          <User className="h-3 w-3 text-slate-500" />
+                          담당: {item.leadName}
+                        </span>
+                      )}
+                      {item.targetVenue && (
+                        <span className="inline-flex items-center gap-1 rounded-md bg-amber-50 px-2 py-0.5 font-medium text-amber-800">
+                          <Award className="h-3 w-3 text-amber-600" />
+                          {item.targetVenue}
+                        </span>
+                      )}
+                      {linkedTopic && (
+                        <span className="inline-flex items-center gap-1 rounded-md bg-indigo-50 px-2 py-0.5 font-medium text-indigo-700">
+                          <FolderKanban className="h-3 w-3" />
+                          {linkedTopic.title}
+                        </span>
+                      )}
+                    </div>
+                  )}
+
                   <div className="mt-3 rounded-xl border border-slate-100 bg-slate-50/70 p-3.5">
                     {previewMode ? (
                       <MarkdownPreview text={item.content} />
@@ -388,7 +431,7 @@ export default function IdeasTab({
                     {item.updatedAt ? `수정 ${formatDate(item.updatedAt)}` : ''}
                   </span>
 
-                  {isAdmin && (
+                  {canEditLab && (
                     <div className="flex items-center gap-1.5">
                       <button
                         type="button"
@@ -398,14 +441,16 @@ export default function IdeasTab({
                         <Pencil className="h-3.5 w-3.5" />
                         <span>수정</span>
                       </button>
-                      <button
-                        type="button"
-                        onClick={() => onDelete(item)}
-                        className="inline-flex items-center gap-1 rounded-lg border border-rose-200 px-2.5 py-1.5 text-xs font-medium text-rose-700 transition hover:bg-rose-50"
-                      >
-                        <Trash2 className="h-3.5 w-3.5" />
-                        <span>삭제</span>
-                      </button>
+                      {canDelete && (
+                        <button
+                          type="button"
+                          onClick={() => onDelete(item)}
+                          className="inline-flex items-center gap-1 rounded-lg border border-rose-200 px-2.5 py-1.5 text-xs font-medium text-rose-700 transition hover:bg-rose-50"
+                        >
+                          <Trash2 className="h-3.5 w-3.5" />
+                          <span>삭제</span>
+                        </button>
+                      )}
                     </div>
                   )}
                 </div>

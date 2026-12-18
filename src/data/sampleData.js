@@ -1,9 +1,20 @@
-// 연구 자료와 콘텐츠 아이디어의 초기 샘플 데이터 및 로컬 저장소 도우미를 정의합니다.
+// 연구실 통합 관리(연구 주제, 업무, 미팅, 연구 자료, 논문/초고)의 초기 샘플 데이터와 공통 유틸리티를 정의합니다.
 
 export const RESEARCH_STORAGE_KEY = 'research_archive_items_v1'
 export const IDEAS_STORAGE_KEY = 'research_archive_ideas_v1'
 
-export const IDEA_STATUSES = ['아이디어', '초고 작성 중', '발행 준비']
+export const IDEA_STATUSES = [
+  '아이디어',
+  '초고 작성 중',
+  '발행 준비',
+  '투고 준비',
+  '심사 중',
+  '게재 완료',
+]
+
+export const TOPIC_STATUSES = ['계획', '진행 중', '논문 작성', '완료']
+export const TASK_STATUSES = ['할 일', '진행 중', '검토 중', '완료']
+export const TASK_PRIORITIES = ['높음', '보통', '낮음']
 
 export const INITIAL_RESEARCH_ITEMS = [
   {
@@ -61,18 +72,24 @@ export const INITIAL_IDEA_DRAFTS = [
     status: '발행 준비',
     tags: ['뉴스레터', 'AI입문', 'Transformer'],
     sourceRefIds: ['res-1'],
+    topicId: 'topic-1',
+    leadName: '김연구',
+    targetVenue: '연구실 기술 블로그',
     isPublic: true,
     createdAt: '2026-12-05T10:00:00.000Z',
     updatedAt: '2026-12-15T18:00:00.000Z',
   },
   {
     id: 'idea-2',
-    title: '우리 학과 강의자료를 학습하는 미니 AI 조교 기획안',
+    title: '우리 학과 강의자료를 학습하는 미니 AI 조교 설계 및 평가 논문',
     content:
-      '수업 주차별 PDF 요약본과 자주 묻는 질문(FAQ)을 묶어 학생들에게 근거 페이지 번호와 함께 답변해 주는 웹 도구 아이디어.\n\n검토할 점:\n- 출처 링크를 반드시 함께 보여줄 것\n- 오답 가능성 안내 문구 고정 배치',
+      '수업 주차별 PDF 요약본과 자주 묻는 질문(FAQ)을 묶어 학생들에게 근거 페이지 번호와 함께 답변해 주는 웹 도구 연구.\n\n검토할 점:\n- 출처 링크를 반드시 함께 보여줄 것\n- 학생 만족도 및 환각률 정량 평가 추가',
     status: '초고 작성 중',
-    tags: ['RAG', '에듀테크', '프로젝트'],
+    tags: ['RAG', '에듀테크', '학술논문'],
     sourceRefIds: ['res-2', 'res-4'],
+    topicId: 'topic-1',
+    leadName: '이석사',
+    targetVenue: 'KCC 2027 학술대회',
     isPublic: false,
     createdAt: '2026-12-08T15:30:00.000Z',
     updatedAt: '2026-12-16T11:40:00.000Z',
@@ -85,21 +102,178 @@ export const INITIAL_IDEA_DRAFTS = [
     status: '아이디어',
     tags: ['연구습관', '아카이브', '블로그'],
     sourceRefIds: ['res-3'],
+    topicId: 'topic-3',
+    leadName: '박학부',
+    targetVenue: '신입 연구원 온보딩 가이드',
     isPublic: true,
     createdAt: '2026-12-11T09:15:00.000Z',
     updatedAt: '2026-12-16T14:05:00.000Z',
   },
   {
     id: 'idea-4',
-    title: '4교시 실습 시나리오: 저장된 연구 자료 2개로 블로그 초고 뽑기',
+    title: '연구실 미팅 기반 후속 업무 자동 도출 프레임워크 비교 분석',
     content:
-      '아카이브에 저장한 연구 자료 카드를 선택하면 Gemini가 서론-본론-결론 구조의 초안을 만들어 주는 워크플로우 설계 메모.\n\n먼저 1~2교시에는 수동으로 글감을 적고, 3교시 로그인 연결 후 4교시에 자동 생성 버튼을 활성화한다.',
-    status: '초고 작성 중',
+      '아카이브에 축적된 미팅 기록과 참고 문헌을 Gemini 모델에 구조화 입력으로 제공했을 때, 연구원별 실행 과제 도출 정확도가 얼마나 향상되는지 비교 실험 초안.',
+    status: '투고 준비',
     tags: ['수업설계', 'Gemini', '자동화'],
     sourceRefIds: ['res-2', 'res-4'],
+    topicId: 'topic-2',
+    leadName: '김연구',
+    targetVenue: '정보과학회 논문지',
     isPublic: false,
     createdAt: '2026-12-13T17:00:00.000Z',
     updatedAt: '2026-12-17T08:50:00.000Z',
+  },
+]
+
+export const INITIAL_RESEARCH_TOPICS = [
+  {
+    id: 'topic-1',
+    title: '강의자료 기반 RAG AI 튜터 고도화 연구',
+    description:
+      '학과 전공 수업 PDF와 질의응답 이력을 기반으로 출처 기반 답변 정확도를 높이고 실제 수업에서 효과를 검증하는 핵심 과제입니다.',
+    leadName: '이석사',
+    leadEmail: 'lee.ms@example.com',
+    status: '논문 작성',
+    progress: 70,
+    tags: ['RAG', 'AI교육', '튜터'],
+    isPublic: true,
+    createdAt: '2026-12-01T09:00:00.000Z',
+    updatedAt: '2026-12-17T10:30:00.000Z',
+  },
+  {
+    id: 'topic-2',
+    title: '연구실 지식 축적 및 AI 후속업무 도출 시스템',
+    description:
+      '주간 미팅 회의록과 논문 노트를 통합 저장하고 LLM 분석으로 누락된 실험·후속 과제를 자동 추천하는 연구실 운영 플랫폼입니다.',
+    leadName: '김연구',
+    leadEmail: 'kjhnet@gmail.com',
+    status: '진행 중',
+    progress: 55,
+    tags: ['Gemini', '연구자동화', '지식그래프'],
+    isPublic: true,
+    createdAt: '2026-12-03T11:00:00.000Z',
+    updatedAt: '2026-12-18T09:15:00.000Z',
+  },
+  {
+    id: 'topic-3',
+    title: '신입 연구원 문헌 리뷰 온보딩 표준화',
+    description:
+      'Zettelkasten 방식과 구조화된 논문 요약 템플릿을 적용해 랩실 구성원이 문헌 리뷰를 일관되게 축적하도록 돕는 프로젝트입니다.',
+    leadName: '박학부',
+    leadEmail: 'park.ug@example.com',
+    status: '계획',
+    progress: 25,
+    tags: ['연구방법론', '온보딩'],
+    isPublic: false,
+    createdAt: '2026-12-09T14:00:00.000Z',
+    updatedAt: '2026-12-16T15:00:00.000Z',
+  },
+]
+
+export const INITIAL_LAB_TASKS = [
+  {
+    id: 'task-1',
+    title: 'RAG 답변 환각률 비교 실험 데이터셋 50문항 구축',
+    description:
+      '전공 강의 1~6주차 PDF에서 핵심 개념 질의 50쌍을 추출하고 정답 페이지 근거를 라벨링합니다.',
+    assigneeName: '이석사',
+    assigneeEmail: 'lee.ms@example.com',
+    topicId: 'topic-1',
+    meetingId: 'meet-1',
+    priority: '높음',
+    status: '진행 중',
+    dueDate: '2026-12-24',
+    source: 'manual',
+    isPublic: true,
+    createdAt: '2026-12-12T10:00:00.000Z',
+    updatedAt: '2026-12-17T16:20:00.000Z',
+  },
+  {
+    id: 'task-2',
+    title: 'KCC 학술대회 관련 연구(Related Work) 섹션 초안 작성',
+    description:
+      '저장된 Transformer·RAG 핵심 논문 2건을 인용해 2장 관련 연구 문단을 완성합니다.',
+    assigneeName: '이석사',
+    assigneeEmail: 'lee.ms@example.com',
+    topicId: 'topic-1',
+    meetingId: 'meet-1',
+    priority: '보통',
+    status: '검토 중',
+    dueDate: '2026-12-28',
+    source: 'manual',
+    isPublic: false,
+    createdAt: '2026-12-13T11:30:00.000Z',
+    updatedAt: '2026-12-17T17:10:00.000Z',
+  },
+  {
+    id: 'task-3',
+    title: '미팅 기록 기반 AI 프롬프트 JSON 출력 안정성 테스트',
+    description:
+      'Gemini 2.5 Flash 응답에서 누락 필드 없이 후속 업무 배열이 반환되는지 케이스별 검증합니다.',
+    assigneeName: '김연구',
+    assigneeEmail: 'kjhnet@gmail.com',
+    topicId: 'topic-2',
+    meetingId: 'meet-2',
+    priority: '높음',
+    status: '진행 중',
+    dueDate: '2026-12-22',
+    source: 'manual',
+    isPublic: false,
+    createdAt: '2026-12-15T09:00:00.000Z',
+    updatedAt: '2026-12-18T11:00:00.000Z',
+  },
+  {
+    id: 'task-4',
+    title: '문헌 요약 템플릿 가이드 문서 초안 정리',
+    description:
+      '신입 연구원이 논문을 읽고 3줄 요약과 핵심 질문을 남길 수 있는 작성 예시를 정리합니다.',
+    assigneeName: '박학부',
+    assigneeEmail: 'park.ug@example.com',
+    topicId: 'topic-3',
+    meetingId: '',
+    priority: '낮음',
+    status: '할 일',
+    dueDate: '2026-12-30',
+    source: 'manual',
+    isPublic: true,
+    createdAt: '2026-12-16T13:20:00.000Z',
+    updatedAt: '2026-12-16T13:20:00.000Z',
+  },
+]
+
+export const INITIAL_LAB_MEETINGS = [
+  {
+    id: 'meet-1',
+    title: '12월 2주차 RAG AI 튜터 실험 설계 정기 미팅',
+    meetingDate: '2026-12-12',
+    topicId: 'topic-1',
+    participants: ['지도교수', '이석사', '김연구'],
+    summary:
+      '강의자료 청킹(Chunking) 크기별 검색 정확도 차이를 점검했고, 정성 평가 외에 환각률(Hallucination Rate) 정량 지표가 반드시 필요하다는 의견이 모였습니다.',
+    decisions:
+      '1) 1~6주차 강의 PDF 기준 50개 평가 문항 셋을 우선 구축하기로 결정\n2) 논문 관련 연구 섹션은 연말 전 1차 리뷰 진행',
+    actionItemsText:
+      '- 이석사: 50문항 평가 데이터셋 구축 및 기준선 측정\n- 김연구: 평가 루브릭 검토 및 학술대회 템플릿 공유',
+    isPublic: true,
+    createdAt: '2026-12-12T15:00:00.000Z',
+    updatedAt: '2026-12-12T15:30:00.000Z',
+  },
+  {
+    id: 'meet-2',
+    title: '연구실 통합 플랫폼 보안 및 AI 연동 아키텍처 회의',
+    meetingDate: '2026-12-16',
+    topicId: 'topic-2',
+    participants: ['지도교수', '김연구', '박학부'],
+    summary:
+      '미공개 연구자료와 API 키 유출을 방지하기 위해 브라우저에 키를 두지 않고 Vercel 서버리스 함수에서 Gemini API를 호출하는 구조를 채택하기로 논의했습니다.',
+    decisions:
+      '1) 관리자(PI) + 등록된 연구원 + 외부 방문자 3단계 권한 분리 적용\n2) AI 분석 결과는 연구실 내부 전용(ai_reports)으로만 보관',
+    actionItemsText:
+      '- 김연구: Vercel API 프록시 구현 및 Firebase 토큰 검증 테스트\n- 박학부: 신입 연구원 문헌 리뷰 가이드 초안 작성',
+    isPublic: false,
+    createdAt: '2026-12-16T16:00:00.000Z',
+    updatedAt: '2026-12-16T16:45:00.000Z',
   },
 ]
 
@@ -150,7 +324,7 @@ export function saveStoredList(storageKey, items) {
 export function formatDate(isoString) {
   if (!isoString) return ''
   const date = new Date(isoString)
-  if (Number.isNaN(date.getTime())) return ''
+  if (Number.isNaN(date.getTime())) return String(isoString)
   const year = date.getFullYear()
   const month = String(date.getMonth() + 1).padStart(2, '0')
   const day = String(date.getDate()).padStart(2, '0')

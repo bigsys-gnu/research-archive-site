@@ -1,4 +1,4 @@
-// 연구 자료 또는 콘텐츠 초고·아이디어를 새로 추가하거나 수정할 때 사용하는 입력 모달입니다.
+// 연구 자료 또는 논문·콘텐츠 초고를 새로 추가하거나 수정할 때 사용하는 입력 모달입니다.
 
 import { Globe, Lock, X } from 'lucide-react'
 import { useEffect, useState } from 'react'
@@ -8,6 +8,7 @@ export default function ItemModal({
   mode,
   initialItem,
   researchItems,
+  topics,
   isSaving,
   onClose,
   onSave,
@@ -28,6 +29,11 @@ export default function ItemModal({
   const [status, setStatus] = useState(
     () => initialItem?.status || IDEA_STATUSES[0],
   )
+  const [leadName, setLeadName] = useState(() => initialItem?.leadName || '')
+  const [targetVenue, setTargetVenue] = useState(
+    () => initialItem?.targetVenue || '',
+  )
+  const [topicId, setTopicId] = useState(() => initialItem?.topicId || '')
   const [sourceRefIds, setSourceRefIds] = useState(
     () => initialItem?.sourceRefIds || [],
   )
@@ -98,6 +104,9 @@ export default function ItemModal({
         title: cleanTitle,
         content: cleanBody,
         status,
+        leadName: leadName.trim(),
+        targetVenue: targetVenue.trim(),
+        topicId,
         tags: parsedTags,
         sourceRefIds,
         isPublic,
@@ -123,8 +132,8 @@ export default function ItemModal({
                 ? '연구 자료 수정'
                 : '새 연구 자료 추가'
               : isEditing
-                ? '콘텐츠 초고 & 아이디어 수정'
-                : '새 아이디어/초고 추가'}
+                ? '논문 · 초고 수정'
+                : '새 논문 · 초고 추가'}
           </h2>
           <button
             type="button"
@@ -145,7 +154,7 @@ export default function ItemModal({
 
           <div>
             <label className="mb-1.5 block text-xs font-semibold text-slate-700">
-              {isResearch ? '자료 제목' : '주제 / 제목'} *
+              {isResearch ? '자료 제목' : '논문 / 콘텐츠 제목'} *
             </label>
             <input
               type="text"
@@ -154,50 +163,99 @@ export default function ItemModal({
               placeholder={
                 isResearch
                   ? '예: Attention Is All You Need 논문 정리'
-                  : '예: 비전공자를 위한 AI 작동 원리 글감'
+                  : '예: 학과 강의자료 기반 RAG AI 조교 설계 논문'
               }
               className="w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 focus:border-slate-500 focus:outline-none"
             />
           </div>
 
           {!isResearch && (
-            <div>
-              <label className="mb-1.5 block text-xs font-semibold text-slate-700">
-                진행 상태
-              </label>
-              <div className="grid grid-cols-3 gap-2">
-                {IDEA_STATUSES.map((option) => (
-                  <button
-                    key={option}
-                    type="button"
-                    onClick={() => setStatus(option)}
-                    className={`rounded-xl border px-3 py-2 text-xs font-semibold transition ${
-                      status === option
-                        ? 'border-slate-900 bg-slate-900 text-white'
-                        : 'border-slate-200 bg-white text-slate-600 hover:bg-slate-50'
-                    }`}
-                  >
-                    {option}
-                  </button>
-                ))}
+            <>
+              <div>
+                <label className="mb-1.5 block text-xs font-semibold text-slate-700">
+                  작성 진행 단계
+                </label>
+                <div className="grid grid-cols-3 gap-2">
+                  {IDEA_STATUSES.map((option) => (
+                    <button
+                      key={option}
+                      type="button"
+                      onClick={() => setStatus(option)}
+                      className={`rounded-xl border px-3 py-2 text-xs font-semibold transition ${
+                        status === option
+                          ? 'border-slate-900 bg-slate-900 text-white'
+                          : 'border-slate-200 bg-white text-slate-600 hover:bg-slate-50'
+                      }`}
+                    >
+                      {option}
+                    </button>
+                  ))}
+                </div>
               </div>
-            </div>
+
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                <div>
+                  <label className="mb-1.5 block text-xs font-semibold text-slate-700">
+                    주저자 / 담당 연구원
+                  </label>
+                  <input
+                    type="text"
+                    value={leadName}
+                    onChange={(e) => setLeadName(e.target.value)}
+                    placeholder="예: 이석사"
+                    className="w-full rounded-xl border border-slate-200 px-3.5 py-2 text-sm text-slate-900 placeholder:text-slate-400 focus:border-slate-500 focus:outline-none"
+                  />
+                </div>
+                <div>
+                  <label className="mb-1.5 block text-xs font-semibold text-slate-700">
+                    목표 학회 / 저널 / 발행처
+                  </label>
+                  <input
+                    type="text"
+                    value={targetVenue}
+                    onChange={(e) => setTargetVenue(e.target.value)}
+                    placeholder="예: KCC 2027, 연구실 블로그"
+                    className="w-full rounded-xl border border-slate-200 px-3.5 py-2 text-sm text-slate-900 placeholder:text-slate-400 focus:border-slate-500 focus:outline-none"
+                  />
+                </div>
+              </div>
+
+              {topics && topics.length > 0 && (
+                <div>
+                  <label className="mb-1.5 block text-xs font-semibold text-slate-700">
+                    연결된 연구 주제 (선택)
+                  </label>
+                  <select
+                    value={topicId}
+                    onChange={(e) => setTopicId(e.target.value)}
+                    className="w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-sm text-slate-900 focus:border-slate-500 focus:outline-none"
+                  >
+                    <option value="">연결 안 함</option>
+                    {topics.map((topic) => (
+                      <option key={topic.id} value={topic.id}>
+                        {topic.title}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              )}
+            </>
           )}
 
           <div>
             <label className="mb-1.5 block text-xs font-semibold text-slate-700">
               {isResearch
                 ? '핵심 요약 *'
-                : '본문 (줄바꿈 및 # 제목, - 목록 지원) *'}
+                : '초고 및 메모 (줄바꿈 및 # 제목, - 목록 지원) *'}
             </label>
             <textarea
-              rows={isResearch ? 4 : 6}
+              rows={isResearch ? 4 : 5}
               value={bodyText}
               onChange={(e) => setBodyText(e.target.value)}
               placeholder={
                 isResearch
                   ? '이 자료의 핵심 내용과 내 연구에 적용할 점을 간단히 적어 주세요.'
-                  : '글의 핵심 메시지, 목차, 초안 내용을 자유롭게 적어 주세요.'
+                  : '논문의 핵심 가설, 실험 계획, 초안 문단을 자유롭게 적어 주세요.'
               }
               className="w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-sm leading-relaxed text-slate-900 placeholder:text-slate-400 focus:border-slate-500 focus:outline-none"
             />
@@ -226,7 +284,7 @@ export default function ItemModal({
               <label className="mb-1.5 block text-xs font-semibold text-slate-700">
                 참고할 연구 자료 연결 (선택)
               </label>
-              <div className="max-h-32 space-y-1.5 overflow-y-auto rounded-xl border border-slate-200 bg-slate-50 p-2.5">
+              <div className="max-h-28 space-y-1.5 overflow-y-auto rounded-xl border border-slate-200 bg-slate-50 p-2.5">
                 {researchItems.map((resItem) => {
                   const checked = sourceRefIds.includes(resItem.id)
                   return (
@@ -256,7 +314,7 @@ export default function ItemModal({
               type="text"
               value={tagsText}
               onChange={(e) => setTagsText(e.target.value)}
-              placeholder="예: AI교육, RAG, 뉴스레터"
+              placeholder="예: AI교육, RAG, 학술논문"
               className="w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 focus:border-slate-500 focus:outline-none"
             />
           </div>

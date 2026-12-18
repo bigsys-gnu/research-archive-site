@@ -1,24 +1,34 @@
-// Firestore 데이터베이스에서 연구 자료와 아이디어를 조회·작성·수정·삭제하고 오류를 한국어로 안내하는 서비스입니다.
+// Firestore 데이터베이스에서 연구실 통합 컬렉션(주제, 업무, 미팅, 자료, 논문, 연구원, AI 리포트)을 조회·관리하는 서비스입니다.
 
 import {
   addDoc,
   collection,
   deleteDoc,
   doc,
+  getDoc,
   getDocs,
   query,
+  setDoc,
   updateDoc,
   where,
   writeBatch,
 } from 'firebase/firestore'
 import {
   INITIAL_IDEA_DRAFTS,
+  INITIAL_LAB_MEETINGS,
+  INITIAL_LAB_TASKS,
   INITIAL_RESEARCH_ITEMS,
+  INITIAL_RESEARCH_TOPICS,
 } from '../data/sampleData'
-import { db } from '../firebase'
+import { auth, db, isAdminUser, normalizeEmail } from '../firebase'
 
 export const RESEARCH_COLLECTION = 'research_items'
 export const IDEAS_COLLECTION = 'idea_drafts'
+export const TOPICS_COLLECTION = 'research_topics'
+export const TASKS_COLLECTION = 'lab_tasks'
+export const MEETINGS_COLLECTION = 'lab_meetings'
+export const MEMBERS_COLLECTION = 'lab_members'
+export const AI_REPORTS_COLLECTION = 'ai_reports'
 
 /**
  * Firestore Timestamp 또는 문자열 날짜 값을 ISO 문자열로 안전하게 변환합니다.
@@ -44,11 +54,51 @@ function sortByLatest(items) {
 }
 
 /**
+ * 로그인 사용자의 연구실 권한('admin' | 'member' | 'visitor')을 확인합니다.
+ */
+export async function resolveUserLabAccess(user) {
+  if (!user || !user.email) {
+    return { role: 'visitor', memberProfile: null }
+  }
+
+  if (isAdminUser(user)) {
+    return {
+      role: 'admin',
+      memberProfile: {
+        email: normalizeEmail(user.email),
+        name: user.displayName || '연구실 관리자',
+        roleLabel: '지도교수 / PI',
+        specialty: '연구실 총괄',
+        active: true,
+      },
+    }
+  }
+
+  const emailKey = normalizeEmail(user.email)
+  try {
+    const memberSnap = await getDoc(doc(db, MEMBERS_COLLECTION, emailKey))
+    if (memberSnap.exists() && memberSnap.data()?.active === true) {
+      return {
+        role: 'member',
+        memberProfile: {
+          email: memberSnap.id,
+          ...memberSnap.data(),
+        },
+      }
+    }
+  } catch {
+    // 권한 확인 실패 시 안전하게 방문자 모드로 처리합니다.
+  }
+
+  return { role: 'visitor', memberProfile: null }
+}
+
+/**
  * 권한에 따라 컬렉션 문서를 조회한 뒤 JavaScript에서 최신순 정렬합니다.
  */
-async function fetchCollectionItems(collectionName, isAdmin) {
+async function fetchCollectionItems(collectionName, canAccessLab) {
   const colRef = collection(db, collectionName)
-  const targetQuery = isAdmin
+  const targetQuery = canAccessLab
     ? colRef
     : query(colRef, where('isPublic', '==', true))
 
@@ -60,6 +110,7 @@ async function fetchCollectionItems(collectionName, isAdmin) {
       id: docSnap.id,
       tags: Array.isArray(data.tags) ? data.tags : [],
       sourceRefIds: Array.isArray(data.sourceRefIds) ? data.sourceRefIds : [],
+      participants: Array.isArray(data.participants) ? data.participants : [],
       createdAt: normalizeDateValue(data.createdAt),
       updatedAt: normalizeDateValue(data.updatedAt),
     }
@@ -68,18 +119,65 @@ async function fetchCollectionItems(collectionName, isAdmin) {
   return sortByLatest(items)
 }
 
-export function fetchResearchItems(isAdmin) {
-  return fetchCollectionItems(RESEARCH_COLLECTION, isAdmin)
+export function fetchResearchItems(canAccessLab) {
+  return fetchCollectionItems(RESEARCH_COLLECTION, canAccessLab)
 }
 
-export function fetchIdeaDrafts(isAdmin) {
-  return fetchCollectionItems(IDEAS_COLLECTION, isAdmin)
+export function fetchIdeaDrafts(canAccessLab) {
+  return fetchCollectionItems(IDEAS_COLLECTION, canAccessLab)
+}
+
+export function fetchResearchTopics(canAccessLab) {
+  return fetchCollectionItems(TOPICS_COLLECTION, canAccessLab)
+}
+
+export function fetchLabTasks(canAccessLab) {
+  return fetchCollectionItems(TASKS_COLLECTION, canAccessLab)
+}
+
+export async function fetchLabMeetings(canAccessLab) {
+  const items = await fetchCollectionItems(MEETINGS_COLLECTION, canAccessLab)
+  return [...items].sort((a, b) => {
+    const dateA = a.meetingDate || a.createdAt || ''
+    const dateB = b.meetingDate || b.createdAt || ''
+    return String(dateB).localeCompare(String(dateA))
+  })
+}
+
+export async function fetchAiReports(canAccessLab) {
+  if (!canAccessLab) return []
+  const snapshot = await getDocs(collection(db, AI_REPORTS_COLLECTION))
+  const items = snapshot.docs.map((docSnap) => {
+    const data = docSnap.data()
+    return {
+      ...data,
+      id: docSnap.id,
+      createdAt: normalizeDateValue(data.createdAt),
+    }
+  })
+  return sortByLatest(items)
+}
+
+export async function fetchLabMembers(isAdmin) {
+  if (!isAdmin) return []
+  const snapshot = await getDocs(collection(db, MEMBERS_COLLECTION))
+  const items = snapshot.docs.map((docSnap) => ({
+    email: docSnap.id,
+    ...docSnap.data(),
+    createdAt: normalizeDateValue(docSnap.data().createdAt),
+    updatedAt: normalizeDateValue(docSnap.data().updatedAt),
+  }))
+  return items.sort((a, b) =>
+    String(a.name || a.email).localeCompare(String(b.name || b.email), 'ko'),
+  )
 }
 
 export async function createCollectionItem(collectionName, data) {
   const now = new Date().toISOString()
+  const createdBy = normalizeEmail(auth.currentUser?.email || '')
   const payload = {
     ...data,
+    createdBy: data.createdBy || createdBy,
     createdAt: now,
     updatedAt: now,
   }
@@ -105,6 +203,33 @@ export async function updateCollectionItem(collectionName, id, data) {
 
 export async function deleteCollectionItem(collectionName, id) {
   await deleteDoc(doc(db, collectionName, id))
+}
+
+/**
+ * 연구원을 이메일 기준 문서 ID로 등록하거나 수정합니다.
+ */
+export async function saveLabMember(memberData) {
+  const emailKey = normalizeEmail(memberData.email)
+  if (!emailKey) {
+    throw new Error('연구원 이메일 주소를 입력해 주세요.')
+  }
+  const now = new Date().toISOString()
+  const payload = {
+    email: emailKey,
+    name: String(memberData.name || '').trim() || emailKey.split('@')[0],
+    roleLabel: String(memberData.roleLabel || '연구원').trim(),
+    specialty: String(memberData.specialty || '').trim(),
+    active: memberData.active !== false,
+    updatedAt: now,
+    createdAt: memberData.createdAt || now,
+  }
+  await setDoc(doc(db, MEMBERS_COLLECTION, emailKey), payload, { merge: true })
+  return payload
+}
+
+export async function deleteLabMember(email) {
+  const emailKey = normalizeEmail(email)
+  await deleteDoc(doc(db, MEMBERS_COLLECTION, emailKey))
 }
 
 /**
@@ -135,20 +260,67 @@ export async function deleteResearchItemWithRefs(researchId, currentIdeas) {
 }
 
 /**
- * sampleData.js의 초기 연구 자료 4건과 아이디어 4건을 Firestore에 일괄 저장합니다.
+ * 비어 있는 연구실 컬렉션에만 초기 샘플 데이터를 안전하게 채워 넣습니다.
  */
-export async function importSampleDataToFirestore() {
+export async function importLabSampleData({
+  seedResearch = false,
+  seedIdeas = false,
+  seedTopics = false,
+  seedTasks = false,
+  seedMeetings = false,
+}) {
   const batch = writeBatch(db)
+  const ownerEmail = normalizeEmail(auth.currentUser?.email || '')
 
-  INITIAL_RESEARCH_ITEMS.forEach((item) => {
-    const { id, ...rest } = item
-    batch.set(doc(db, RESEARCH_COLLECTION, id), rest)
-  })
+  if (seedResearch) {
+    INITIAL_RESEARCH_ITEMS.forEach((item) => {
+      const { id, ...rest } = item
+      batch.set(doc(db, RESEARCH_COLLECTION, id), {
+        ...rest,
+        createdBy: ownerEmail,
+      })
+    })
+  }
 
-  INITIAL_IDEA_DRAFTS.forEach((draft) => {
-    const { id, ...rest } = draft
-    batch.set(doc(db, IDEAS_COLLECTION, id), rest)
-  })
+  if (seedIdeas) {
+    INITIAL_IDEA_DRAFTS.forEach((draft) => {
+      const { id, ...rest } = draft
+      batch.set(doc(db, IDEAS_COLLECTION, id), {
+        ...rest,
+        createdBy: ownerEmail,
+      })
+    })
+  }
+
+  if (seedTopics) {
+    INITIAL_RESEARCH_TOPICS.forEach((topic) => {
+      const { id, ...rest } = topic
+      batch.set(doc(db, TOPICS_COLLECTION, id), {
+        ...rest,
+        createdBy: ownerEmail,
+      })
+    })
+  }
+
+  if (seedTasks) {
+    INITIAL_LAB_TASKS.forEach((task) => {
+      const { id, ...rest } = task
+      batch.set(doc(db, TASKS_COLLECTION, id), {
+        ...rest,
+        createdBy: ownerEmail,
+      })
+    })
+  }
+
+  if (seedMeetings) {
+    INITIAL_LAB_MEETINGS.forEach((meeting) => {
+      const { id, ...rest } = meeting
+      batch.set(doc(db, MEETINGS_COLLECTION, id), {
+        ...rest,
+        createdBy: ownerEmail,
+      })
+    })
+  }
 
   await batch.commit()
 }
@@ -169,10 +341,11 @@ export function getFirebaseErrorMessage(error) {
     case 'auth/cancelled-popup-request':
       return '이전 로그인 요청이 아직 진행 중이어서 취소되었습니다. 잠시 후 다시 눌러 주세요.'
     case 'permission-denied':
-      return 'Firestore 접근 권한이 없습니다. Firebase 콘솔에서 보안 규칙을 게시했는지, 관리자 이메일(kjhnet@gmail.com)이 맞는지 확인해 주세요.'
+      return 'Firestore 접근 권한이 없습니다. 최신 firestore.rules가 게시되었는지, 관리자 또는 등록된 연구원 계정인지 확인해 주세요.'
     default:
       return code
-        ? `Firebase 요청 중 오류가 발생했습니다. (${code})`
-        : 'Firebase 요청 중 오류가 발생했습니다. 인터넷 연결과 설정을 확인해 주세요.'
+        ? `요청 처리 중 오류가 발생했습니다. (${code})`
+        : error?.message ||
+            '요청 처리 중 오류가 발생했습니다. 인터넷 연결과 설정을 확인해 주세요.'
   }
 }

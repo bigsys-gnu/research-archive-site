@@ -1,18 +1,69 @@
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
-    function isAdmin() {
+    function isSignedIn() {
       return request.auth != null
         && request.auth.token.email_verified == true
-        && request.auth.token.email == "kjhnet@gmail.com";
+        && request.auth.token.email != null;
     }
+
+    function isAdmin() {
+      return isSignedIn()
+        && request.auth.token.email.lower() == "kjhnet@gmail.com";
+    }
+
+    function isLabMember() {
+      return isAdmin() || (
+        isSignedIn()
+        && exists(/databases/$(database)/documents/lab_members/$(request.auth.token.email.lower()))
+        && get(/databases/$(database)/documents/lab_members/$(request.auth.token.email.lower())).data.active == true
+      );
+    }
+
+    match /lab_members/{memberEmail} {
+      allow read: if isAdmin()
+        || (isSignedIn() && request.auth.token.email.lower() == memberEmail);
+      allow create, update, delete: if isAdmin();
+    }
+
     match /research_items/{docId} {
-      allow read: if resource.data.isPublic == true || isAdmin();
-      allow create, update, delete: if isAdmin();
+      allow read: if resource.data.isPublic == true || isLabMember();
+      allow create, update: if isLabMember();
+      allow delete: if isAdmin()
+        || (isLabMember() && resource.data.createdBy == request.auth.token.email.lower());
     }
+
     match /idea_drafts/{docId} {
-      allow read: if resource.data.isPublic == true || isAdmin();
-      allow create, update, delete: if isAdmin();
+      allow read: if resource.data.isPublic == true || isLabMember();
+      allow create, update: if isLabMember();
+      allow delete: if isAdmin()
+        || (isLabMember() && resource.data.createdBy == request.auth.token.email.lower());
+    }
+
+    match /research_topics/{docId} {
+      allow read: if resource.data.isPublic == true || isLabMember();
+      allow create, update: if isLabMember();
+      allow delete: if isAdmin()
+        || (isLabMember() && resource.data.createdBy == request.auth.token.email.lower());
+    }
+
+    match /lab_tasks/{docId} {
+      allow read: if resource.data.isPublic == true || isLabMember();
+      allow create, update: if isLabMember();
+      allow delete: if isAdmin()
+        || (isLabMember() && resource.data.createdBy == request.auth.token.email.lower());
+    }
+
+    match /lab_meetings/{docId} {
+      allow read: if resource.data.isPublic == true || isLabMember();
+      allow create, update: if isLabMember();
+      allow delete: if isAdmin()
+        || (isLabMember() && resource.data.createdBy == request.auth.token.email.lower());
+    }
+
+    match /ai_reports/{docId} {
+      allow read, create, update: if isLabMember();
+      allow delete: if isAdmin();
     }
   }
 }
