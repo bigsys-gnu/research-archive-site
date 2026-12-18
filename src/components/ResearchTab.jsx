@@ -1,4 +1,4 @@
-// 연구 자료 목록을 검색·태그 필터링하고 카드 형태로 조회·추가·수정·삭제하는 화면입니다.
+// 연구 자료 목록을 검색·태그 필터링하고 관리자 권한에 따라 조회·추가·수정·삭제·공개 전환하는 화면입니다.
 
 import {
   AlertTriangle,
@@ -17,9 +17,11 @@ import { formatDate, isSafeExternalUrl } from '../data/sampleData'
 
 export default function ResearchTab({
   items,
+  isAdmin,
   onAdd,
   onEdit,
   onDelete,
+  onTogglePublic,
   onNotify,
 }) {
   const [searchQuery, setSearchQuery] = useState('')
@@ -66,17 +68,21 @@ export default function ResearchTab({
               수집한 연구 자료 아카이브
             </h2>
             <p className="mt-0.5 text-sm text-slate-500">
-              논문, 아티클, Google Drive 문서 링크와 핵심 요약을 함께 보관합니다.
+              {isAdmin
+                ? '논문, 아티클, Google Drive 문서 링크와 핵심 요약을 함께 보관합니다.'
+                : '공개된 연구 자료와 참고 링크를 열람할 수 있습니다.'}
             </p>
           </div>
-          <button
-            type="button"
-            onClick={onAdd}
-            className="inline-flex shrink-0 items-center justify-center gap-2 rounded-xl bg-slate-900 px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-slate-800"
-          >
-            <Plus className="h-4 w-4" />
-            <span>새 연구 자료 추가</span>
-          </button>
+          {isAdmin && (
+            <button
+              type="button"
+              onClick={onAdd}
+              className="inline-flex shrink-0 items-center justify-center gap-2 rounded-xl bg-slate-900 px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-slate-800"
+            >
+              <Plus className="h-4 w-4" />
+              <span>새 연구 자료 추가</span>
+            </button>
+          )}
         </div>
 
         <div className="mt-4 flex flex-col gap-3">
@@ -152,10 +158,12 @@ export default function ResearchTab({
       {filteredItems.length === 0 ? (
         <div className="rounded-2xl border border-dashed border-slate-300 bg-white px-6 py-14 text-center">
           <p className="text-sm font-medium text-slate-700">
-            조건에 맞는 연구 자료가 없습니다.
+            표시할 연구 자료가 없습니다.
           </p>
           <p className="mt-1 text-xs text-slate-500">
-            검색어나 태그 필터를 바꾸거나 새로운 연구 자료를 추가해 보세요.
+            {isAdmin
+              ? '검색어나 태그 필터를 바꾸거나 새로운 연구 자료를 추가해 보세요.'
+              : '공개된 연구 자료가 아직 없거나 검색 조건과 일치하는 항목이 없습니다.'}
           </p>
         </div>
       ) : (
@@ -174,25 +182,51 @@ export default function ResearchTab({
                     <h3 className="text-base font-bold leading-snug text-slate-900">
                       {item.title}
                     </h3>
-                    <span
-                      className={`inline-flex shrink-0 items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-medium ${
-                        item.isPublic
-                          ? 'bg-emerald-50 text-emerald-700 ring-1 ring-emerald-200'
-                          : 'bg-slate-100 text-slate-600 ring-1 ring-slate-200'
-                      }`}
-                    >
-                      {item.isPublic ? (
-                        <>
-                          <Globe className="h-3 w-3" />
-                          공개
-                        </>
-                      ) : (
-                        <>
-                          <Lock className="h-3 w-3" />
-                          비공개
-                        </>
-                      )}
-                    </span>
+
+                    {isAdmin ? (
+                      <button
+                        type="button"
+                        onClick={() => onTogglePublic(item)}
+                        title="클릭하여 공개/비공개 상태를 전환합니다"
+                        className={`inline-flex shrink-0 items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-medium transition ${
+                          item.isPublic
+                            ? 'bg-emerald-50 text-emerald-700 ring-1 ring-emerald-200 hover:bg-emerald-100'
+                            : 'bg-slate-100 text-slate-600 ring-1 ring-slate-200 hover:bg-slate-200'
+                        }`}
+                      >
+                        {item.isPublic ? (
+                          <>
+                            <Globe className="h-3 w-3" />
+                            공개
+                          </>
+                        ) : (
+                          <>
+                            <Lock className="h-3 w-3" />
+                            비공개
+                          </>
+                        )}
+                      </button>
+                    ) : (
+                      <span
+                        className={`inline-flex shrink-0 items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-medium ${
+                          item.isPublic
+                            ? 'bg-emerald-50 text-emerald-700 ring-1 ring-emerald-200'
+                            : 'bg-slate-100 text-slate-600 ring-1 ring-slate-200'
+                        }`}
+                      >
+                        {item.isPublic ? (
+                          <>
+                            <Globe className="h-3 w-3" />
+                            공개
+                          </>
+                        ) : (
+                          <>
+                            <Lock className="h-3 w-3" />
+                            비공개
+                          </>
+                        )}
+                      </span>
+                    )}
                   </div>
 
                   <p className="mt-3 whitespace-pre-line text-sm leading-relaxed text-slate-600">
@@ -249,24 +283,26 @@ export default function ResearchTab({
                     )}
                   </div>
 
-                  <div className="flex items-center gap-1.5">
-                    <button
-                      type="button"
-                      onClick={() => onEdit(item)}
-                      className="inline-flex items-center gap-1 rounded-lg border border-slate-200 px-2.5 py-1.5 text-xs font-medium text-slate-700 transition hover:bg-slate-50"
-                    >
-                      <Pencil className="h-3.5 w-3.5" />
-                      <span>수정</span>
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => onDelete(item)}
-                      className="inline-flex items-center gap-1 rounded-lg border border-rose-200 px-2.5 py-1.5 text-xs font-medium text-rose-700 transition hover:bg-rose-50"
-                    >
-                      <Trash2 className="h-3.5 w-3.5" />
-                      <span>삭제</span>
-                    </button>
-                  </div>
+                  {isAdmin && (
+                    <div className="flex items-center gap-1.5">
+                      <button
+                        type="button"
+                        onClick={() => onEdit(item)}
+                        className="inline-flex items-center gap-1 rounded-lg border border-slate-200 px-2.5 py-1.5 text-xs font-medium text-slate-700 transition hover:bg-slate-50"
+                      >
+                        <Pencil className="h-3.5 w-3.5" />
+                        <span>수정</span>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => onDelete(item)}
+                        className="inline-flex items-center gap-1 rounded-lg border border-rose-200 px-2.5 py-1.5 text-xs font-medium text-rose-700 transition hover:bg-rose-50"
+                      >
+                        <Trash2 className="h-3.5 w-3.5" />
+                        <span>삭제</span>
+                      </button>
+                    </div>
+                  )}
                 </div>
               </article>
             )

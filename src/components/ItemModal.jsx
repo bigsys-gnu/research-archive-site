@@ -8,6 +8,7 @@ export default function ItemModal({
   mode,
   initialItem,
   researchItems,
+  isSaving,
   onClose,
   onSave,
 }) {
@@ -264,7 +265,7 @@ export default function ItemModal({
             <div>
               <p className="text-xs font-semibold text-slate-800">공개 상태</p>
               <p className="text-xs text-slate-500">
-                3교시 로그인 연결 후 다른 사람에게 공개할지 미리 표시합니다.
+                공개로 설정하면 로그인하지 않은 방문자도 열람할 수 있습니다.
               </p>
             </div>
             <button
@@ -294,15 +295,17 @@ export default function ItemModal({
             <button
               type="button"
               onClick={onClose}
-              className="rounded-xl border border-slate-200 px-4 py-2 text-sm font-medium text-slate-600 transition hover:bg-slate-50"
+              disabled={isSaving}
+              className="rounded-xl border border-slate-200 px-4 py-2 text-sm font-medium text-slate-600 transition hover:bg-slate-50 disabled:opacity-50"
             >
               취소
             </button>
             <button
               type="submit"
-              className="rounded-xl bg-slate-900 px-5 py-2 text-sm font-semibold text-white transition hover:bg-slate-800"
+              disabled={isSaving}
+              className="rounded-xl bg-slate-900 px-5 py-2 text-sm font-semibold text-white transition hover:bg-slate-800 disabled:opacity-50"
             >
-              {isEditing ? '수정 저장' : '추가하기'}
+              {isSaving ? '저장 중...' : isEditing ? '수정 저장' : '추가하기'}
             </button>
           </div>
         </form>

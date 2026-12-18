@@ -1,4 +1,4 @@
-// 콘텐츠 초고와 아이디어를 상태별·태그별로 관리하고 4교시 Gemini 연동 자리를 안내하는 화면입니다.
+// 콘텐츠 초고와 아이디어를 상태별·태그별로 조회하고 관리자 권한에 따라 편집하며 4교시 Gemini 연동 자리를 안내하는 화면입니다.
 
 import {
   BookMarked,
@@ -23,7 +23,7 @@ const STATUS_BADGE_STYLES = {
 }
 
 /**
- * 간단한 마크다운(제목, 글머리 기호, 번호 목록)을 안전한 React 요소로 미리보기 렌더링합니다.
+ * 간단한 마크다운(제목, 글머리 기호)을 안전한 React 요소로 미리보기 렌더링합니다.
  */
 function MarkdownPreview({ text }) {
   const lines = (text || '').split('\n')
@@ -67,9 +67,11 @@ function MarkdownPreview({ text }) {
 export default function IdeasTab({
   items,
   researchItems,
+  isAdmin,
   onAdd,
   onEdit,
   onDelete,
+  onTogglePublic,
 }) {
   const [searchQuery, setSearchQuery] = useState('')
   const [selectedStatus, setSelectedStatus] = useState('전체')
@@ -119,7 +121,9 @@ export default function IdeasTab({
               콘텐츠 초고 &amp; 아이디어 보드
             </h2>
             <p className="mt-0.5 text-sm text-slate-500">
-              연구 자료를 바탕으로 글감과 초안을 작성하고 진행 상태를 관리합니다.
+              {isAdmin
+                ? '연구 자료를 바탕으로 글감과 초안을 작성하고 진행 상태를 관리합니다.'
+                : '공개 상태로 전환된 콘텐츠 아이디어와 초안을 열람할 수 있습니다.'}
             </p>
           </div>
 
@@ -134,14 +138,16 @@ export default function IdeasTab({
               <span>AI 초고 생성 · 4교시에 Gemini 연결 예정</span>
             </button>
 
-            <button
-              type="button"
-              onClick={onAdd}
-              className="inline-flex shrink-0 items-center justify-center gap-2 rounded-xl bg-slate-900 px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-slate-800"
-            >
-              <Plus className="h-4 w-4" />
-              <span>새 아이디어/초고 추가</span>
-            </button>
+            {isAdmin && (
+              <button
+                type="button"
+                onClick={onAdd}
+                className="inline-flex shrink-0 items-center justify-center gap-2 rounded-xl bg-slate-900 px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-slate-800"
+              >
+                <Plus className="h-4 w-4" />
+                <span>새 아이디어/초고 추가</span>
+              </button>
+            )}
           </div>
         </div>
 
@@ -253,10 +259,12 @@ export default function IdeasTab({
       {filteredItems.length === 0 ? (
         <div className="rounded-2xl border border-dashed border-slate-300 bg-white px-6 py-14 text-center">
           <p className="text-sm font-medium text-slate-700">
-            조건에 맞는 초고나 아이디어가 없습니다.
+            표시할 초고나 아이디어가 없습니다.
           </p>
           <p className="mt-1 text-xs text-slate-500">
-            필터를 초기화하거나 새로운 글감을 추가해 보세요.
+            {isAdmin
+              ? '필터를 초기화하거나 새로운 글감을 추가해 보세요.'
+              : '공개된 콘텐츠 아이디어가 아직 없거나 검색 조건과 일치하는 항목이 없습니다.'}
           </p>
         </div>
       ) : (
@@ -282,25 +290,50 @@ export default function IdeasTab({
                       {item.status}
                     </span>
 
-                    <span
-                      className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-medium ${
-                        item.isPublic
-                          ? 'bg-emerald-50 text-emerald-700 ring-1 ring-emerald-200'
-                          : 'bg-slate-100 text-slate-600 ring-1 ring-slate-200'
-                      }`}
-                    >
-                      {item.isPublic ? (
-                        <>
-                          <Globe className="h-3 w-3" />
-                          공개
-                        </>
-                      ) : (
-                        <>
-                          <Lock className="h-3 w-3" />
-                          비공개
-                        </>
-                      )}
-                    </span>
+                    {isAdmin ? (
+                      <button
+                        type="button"
+                        onClick={() => onTogglePublic(item)}
+                        title="클릭하여 공개/비공개 상태를 전환합니다"
+                        className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-medium transition ${
+                          item.isPublic
+                            ? 'bg-emerald-50 text-emerald-700 ring-1 ring-emerald-200 hover:bg-emerald-100'
+                            : 'bg-slate-100 text-slate-600 ring-1 ring-slate-200 hover:bg-slate-200'
+                        }`}
+                      >
+                        {item.isPublic ? (
+                          <>
+                            <Globe className="h-3 w-3" />
+                            공개
+                          </>
+                        ) : (
+                          <>
+                            <Lock className="h-3 w-3" />
+                            비공개
+                          </>
+                        )}
+                      </button>
+                    ) : (
+                      <span
+                        className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-medium ${
+                          item.isPublic
+                            ? 'bg-emerald-50 text-emerald-700 ring-1 ring-emerald-200'
+                            : 'bg-slate-100 text-slate-600 ring-1 ring-slate-200'
+                        }`}
+                      >
+                        {item.isPublic ? (
+                          <>
+                            <Globe className="h-3 w-3" />
+                            공개
+                          </>
+                        ) : (
+                          <>
+                            <Lock className="h-3 w-3" />
+                            비공개
+                          </>
+                        )}
+                      </span>
+                    )}
                   </div>
 
                   <h3 className="mt-3 text-base font-bold leading-snug text-slate-900">
@@ -355,24 +388,26 @@ export default function IdeasTab({
                     {item.updatedAt ? `수정 ${formatDate(item.updatedAt)}` : ''}
                   </span>
 
-                  <div className="flex items-center gap-1.5">
-                    <button
-                      type="button"
-                      onClick={() => onEdit(item)}
-                      className="inline-flex items-center gap-1 rounded-lg border border-slate-200 px-2.5 py-1.5 text-xs font-medium text-slate-700 transition hover:bg-slate-50"
-                    >
-                      <Pencil className="h-3.5 w-3.5" />
-                      <span>수정</span>
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => onDelete(item)}
-                      className="inline-flex items-center gap-1 rounded-lg border border-rose-200 px-2.5 py-1.5 text-xs font-medium text-rose-700 transition hover:bg-rose-50"
-                    >
-                      <Trash2 className="h-3.5 w-3.5" />
-                      <span>삭제</span>
-                    </button>
-                  </div>
+                  {isAdmin && (
+                    <div className="flex items-center gap-1.5">
+                      <button
+                        type="button"
+                        onClick={() => onEdit(item)}
+                        className="inline-flex items-center gap-1 rounded-lg border border-slate-200 px-2.5 py-1.5 text-xs font-medium text-slate-700 transition hover:bg-slate-50"
+                      >
+                        <Pencil className="h-3.5 w-3.5" />
+                        <span>수정</span>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => onDelete(item)}
+                        className="inline-flex items-center gap-1 rounded-lg border border-rose-200 px-2.5 py-1.5 text-xs font-medium text-rose-700 transition hover:bg-rose-50"
+                      >
+                        <Trash2 className="h-3.5 w-3.5" />
+                        <span>삭제</span>
+                      </button>
+                    </div>
+                  )}
                 </div>
               </article>
             )
