@@ -18,6 +18,7 @@ import {
 } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import { formatDate, IDEA_STATUSES } from '../data/sampleData'
+import AiGeneratorPanel from './AiGeneratorPanel'
 
 const STATUS_BADGE_STYLES = {
   아이디어: 'bg-amber-50 text-amber-800 ring-1 ring-amber-200',
@@ -82,6 +83,7 @@ export default function IdeasTab({
   onDelete,
   onTogglePublic,
   onOpenAiAnalysis,
+  onSaveAiDraft,
 }) {
   const [searchQuery, setSearchQuery] = useState('')
   const [selectedStatus, setSelectedStatus] = useState('전체')
@@ -131,6 +133,14 @@ export default function IdeasTab({
 
   return (
     <section className="space-y-6">
+      {/* 관리자에게만 렌더링: 방문자·일반 계정의 DOM에는 AI 설정 버튼과 패널이 존재하지 않습니다. */}
+      {isAdmin && (
+        <AiGeneratorPanel
+          researchItems={researchItems}
+          onSaveDraft={onSaveAiDraft}
+        />
+      )}
+
       <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5">
         <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
           <div>
