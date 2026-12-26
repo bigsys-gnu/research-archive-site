@@ -133,8 +133,8 @@ export default function IdeasTab({
 
   return (
     <section className="space-y-6">
-      {/* 관리자에게만 렌더링: 방문자·일반 계정의 DOM에는 AI 설정 버튼과 패널이 존재하지 않습니다. */}
-      {isAdmin && (
+      {/* 관리자·등록 연구원에게만 렌더링: 방문자 화면에는 AI 패널이 존재하지 않습니다. */}
+      {canEditLab && (
         <AiGeneratorPanel
           researchItems={researchItems}
           onSaveDraft={onSaveAiDraft}

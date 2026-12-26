@@ -1,9 +1,8 @@
-// 관리자 전용: 미팅 메모를 붙여넣으면 gemini-3.5-flash-lite가 미팅 기록과 후속 업무를 정리하고, 검토 후 한 번에 등록하는 패널입니다.
+// 관리자·등록 연구원 전용(서버 키 사용): 미팅 메모를 붙여넣으면 gemini-3.5-flash-lite가 미팅 기록과 후속 업무를 정리하고, 검토 후 한 번에 등록하는 패널입니다.
 
 import {
   AlertTriangle,
   ClipboardPaste,
-  KeyRound,
   ListChecks,
   Loader2,
   Save,
@@ -11,17 +10,14 @@ import {
   Wand2,
   X,
 } from 'lucide-react'
-import { useEffect, useMemo, useState } from 'react'
+import { useMemo, useState } from 'react'
 import { TASK_PRIORITIES } from '../data/sampleData'
 import {
   ERROR_MESSAGES,
   extractMeetingTasks,
   GEMINI_MODEL,
-  getStoredApiKey,
-  subscribeApiKeyChange,
   todayString,
 } from '../services/geminiService'
-import GeminiKeyModal from './GeminiKeyModal'
 
 const inputClass =
   'w-full rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1.5 text-sm focus:border-violet-400 focus:bg-white focus:outline-none'
@@ -32,12 +28,6 @@ export default function MeetingAiImportPanel({
   existingTasks,
   onImport,
 }) {
-  const [hasKey, setHasKey] = useState(() => Boolean(getStoredApiKey()))
-  useEffect(
-    () => subscribeApiKeyChange(() => setHasKey(Boolean(getStoredApiKey()))),
-    [],
-  )
-  const [keyModal, setKeyModal] = useState({ open: false, notice: '' })
 
   const [memo, setMemo] = useState('')
   const [meetingDate, setMeetingDate] = useState(() => todayString())
@@ -76,8 +66,6 @@ export default function MeetingAiImportPanel({
 
   const selectedCount = taskRows.filter((row) => row.include).length
 
-  const openKeyModal = (notice = '') => setKeyModal({ open: true, notice })
-
   const resetResult = () => {
     setMeeting(null)
     setTaskRows([])
@@ -90,13 +78,6 @@ export default function MeetingAiImportPanel({
     if (isExtracting) return
     setErrorMessage('')
 
-    const apiKey = getStoredApiKey()
-    if (!apiKey) {
-      setHasKey(false)
-      setErrorMessage(ERROR_MESSAGES.missingKey)
-      openKeyModal(ERROR_MESSAGES.missingKey)
-      return
-    }
     if (!memo.trim()) {
       setErrorMessage('미팅 메모를 붙여넣어 주세요.')
       return
@@ -105,7 +86,6 @@ export default function MeetingAiImportPanel({
     setIsExtracting(true)
     try {
       const result = await extractMeetingTasks({
-        apiKey,
         memo,
         meetingDate,
         members: assigneeNames.map((name) => ({ name })),
@@ -229,7 +209,7 @@ export default function MeetingAiImportPanel({
             <ClipboardPaste className="h-4 w-4" />
             미팅 메모로 업무 자동 등록
             <span className="rounded-md bg-violet-100 px-1.5 py-0.5 text-[10px] font-semibold text-violet-700">
-              관리자 전용
+              연구원·관리자
             </span>
           </h3>
           <p className="mt-0.5 text-xs text-slate-600">
@@ -237,18 +217,6 @@ export default function MeetingAiImportPanel({
             기록과 할 일을 정리합니다. 확인 후 한 번에 등록하세요.
           </p>
         </div>
-        <button
-          type="button"
-          onClick={() => openKeyModal()}
-          className="inline-flex shrink-0 items-center gap-1.5 self-start rounded-lg border border-violet-200 bg-white px-3 py-1.5 text-xs font-semibold text-violet-700 transition hover:bg-violet-50"
-        >
-          <KeyRound className="h-3.5 w-3.5" />
-          AI 설정(API 키)
-          <span
-            className={`h-2 w-2 rounded-full ${hasKey ? 'bg-emerald-500' : 'bg-slate-300'}`}
-            aria-label={hasKey ? '키 저장됨' : '미설정'}
-          />
-        </button>
       </div>
 
       <form onSubmit={handleExtract} className="mt-4 space-y-3">
@@ -544,16 +512,6 @@ export default function MeetingAiImportPanel({
         </div>
       )}
 
-      {keyModal.open && (
-        <GeminiKeyModal
-          notice={keyModal.notice}
-          onClose={() => setKeyModal({ open: false, notice: '' })}
-          onChange={(saved) => {
-            setHasKey(saved)
-            if (saved) setErrorMessage('')
-          }}
-        />
-      )}
     </div>
   )
 }

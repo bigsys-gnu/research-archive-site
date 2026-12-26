@@ -1,35 +1,25 @@
-// 관리자 전용: gemini-3.5-flash-lite로 아이디어·초고를 생성하고, 편집한 결과를 아이디어함(idea_drafts)에 원클릭 저장하는 패널입니다.
+// 관리자·등록 연구원 전용(서버 키 사용): gemini-3.5-flash-lite로 아이디어·초고를 생성하고, 편집한 결과를 아이디어함(idea_drafts)에 원클릭 저장하는 패널입니다.
 
 import {
   AlertTriangle,
   BookMarked,
-  KeyRound,
   Loader2,
   Save,
   Sparkles,
   Wand2,
   X,
 } from 'lucide-react'
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import {
   ERROR_MESSAGES,
   GEMINI_MODEL,
   GENERATION_MODES,
   generateResearchDraft,
-  getStoredApiKey,
-  subscribeApiKeyChange,
 } from '../services/geminiService'
-import GeminiKeyModal from './GeminiKeyModal'
 
 const MAX_REFERENCES = 3
 
 export default function AiGeneratorPanel({ researchItems, onSaveDraft }) {
-  const [hasKey, setHasKey] = useState(() => Boolean(getStoredApiKey()))
-  useEffect(
-    () => subscribeApiKeyChange(() => setHasKey(Boolean(getStoredApiKey()))),
-    [],
-  )
-  const [keyModal, setKeyModal] = useState({ open: false, notice: '' })
 
   const [topic, setTopic] = useState('')
   const [mode, setMode] = useState(GENERATION_MODES[0].value)
@@ -49,22 +39,13 @@ export default function AiGeneratorPanel({ researchItems, onSaveDraft }) {
     })
   }
 
-  const openKeyModal = (notice = '') => setKeyModal({ open: true, notice })
-
   const handleGenerate = async (event) => {
     event.preventDefault()
     if (isGenerating) return
     setErrorMessage('')
 
-    const apiKey = getStoredApiKey()
-    if (!apiKey) {
-      setHasKey(false)
-      setErrorMessage(ERROR_MESSAGES.missingKey)
-      openKeyModal(ERROR_MESSAGES.missingKey)
-      return
-    }
     if (!topic.trim()) {
-      setErrorMessage(ERROR_MESSAGES.missingTopic)
+      setErrorMessage('주제 또는 메모를 입력해 주세요.')
       return
     }
 
@@ -75,7 +56,6 @@ export default function AiGeneratorPanel({ researchItems, onSaveDraft }) {
     setIsGenerating(true)
     try {
       const result = await generateResearchDraft({
-        apiKey,
         topic,
         mode,
         references: references.map((ref) => ({
@@ -91,7 +71,6 @@ export default function AiGeneratorPanel({ researchItems, onSaveDraft }) {
       setDraftRefIds(references.map((ref) => ref.id))
     } catch (error) {
       setErrorMessage(error?.message || ERROR_MESSAGES.empty)
-      if (error?.code === 'auth') setHasKey(Boolean(getStoredApiKey()))
     } finally {
       setIsGenerating(false)
     }
@@ -145,7 +124,7 @@ export default function AiGeneratorPanel({ researchItems, onSaveDraft }) {
             <Sparkles className="h-4 w-4" />
             AI로 아이디어·초고 만들기
             <span className="rounded-md bg-violet-100 px-1.5 py-0.5 text-[10px] font-semibold text-violet-700">
-              관리자 전용
+              연구원·관리자
             </span>
           </h3>
           <p className="mt-0.5 text-xs text-slate-600">
@@ -153,20 +132,6 @@ export default function AiGeneratorPanel({ researchItems, onSaveDraft }) {
             저장합니다.
           </p>
         </div>
-        <button
-          type="button"
-          onClick={() => openKeyModal()}
-          className="inline-flex shrink-0 items-center gap-1.5 self-start rounded-lg border border-violet-200 bg-white px-3 py-1.5 text-xs font-semibold text-violet-700 transition hover:bg-violet-50"
-        >
-          <KeyRound className="h-3.5 w-3.5" />
-          AI 설정(API 키)
-          <span
-            className={`h-2 w-2 rounded-full ${
-              hasKey ? 'bg-emerald-500' : 'bg-slate-300'
-            }`}
-            aria-label={hasKey ? '키 저장됨' : '미설정'}
-          />
-        </button>
       </div>
 
       <form onSubmit={handleGenerate} className="mt-4 space-y-3">
@@ -343,16 +308,6 @@ export default function AiGeneratorPanel({ researchItems, onSaveDraft }) {
         </div>
       )}
 
-      {keyModal.open && (
-        <GeminiKeyModal
-          notice={keyModal.notice}
-          onClose={() => setKeyModal({ open: false, notice: '' })}
-          onChange={(saved) => {
-            setHasKey(saved)
-            if (saved) setErrorMessage('')
-          }}
-        />
-      )}
     </div>
   )
 }
