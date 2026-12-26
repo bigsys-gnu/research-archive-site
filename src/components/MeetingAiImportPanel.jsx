@@ -11,13 +11,14 @@ import {
   Wand2,
   X,
 } from 'lucide-react'
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { TASK_PRIORITIES } from '../data/sampleData'
 import {
   ERROR_MESSAGES,
   extractMeetingTasks,
   GEMINI_MODEL,
   getStoredApiKey,
+  subscribeApiKeyChange,
   todayString,
 } from '../services/geminiService'
 import GeminiKeyModal from './GeminiKeyModal'
@@ -32,6 +33,10 @@ export default function MeetingAiImportPanel({
   onImport,
 }) {
   const [hasKey, setHasKey] = useState(() => Boolean(getStoredApiKey()))
+  useEffect(
+    () => subscribeApiKeyChange(() => setHasKey(Boolean(getStoredApiKey()))),
+    [],
+  )
   const [keyModal, setKeyModal] = useState({ open: false, notice: '' })
 
   const [memo, setMemo] = useState('')

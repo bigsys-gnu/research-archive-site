@@ -10,13 +10,14 @@ import {
   Wand2,
   X,
 } from 'lucide-react'
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import {
   ERROR_MESSAGES,
   GEMINI_MODEL,
   GENERATION_MODES,
   generateResearchDraft,
   getStoredApiKey,
+  subscribeApiKeyChange,
 } from '../services/geminiService'
 import GeminiKeyModal from './GeminiKeyModal'
 
@@ -24,6 +25,10 @@ const MAX_REFERENCES = 3
 
 export default function AiGeneratorPanel({ researchItems, onSaveDraft }) {
   const [hasKey, setHasKey] = useState(() => Boolean(getStoredApiKey()))
+  useEffect(
+    () => subscribeApiKeyChange(() => setHasKey(Boolean(getStoredApiKey()))),
+    [],
+  )
   const [keyModal, setKeyModal] = useState({ open: false, notice: '' })
 
   const [topic, setTopic] = useState('')
