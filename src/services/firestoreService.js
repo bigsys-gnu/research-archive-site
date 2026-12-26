@@ -188,6 +188,40 @@ export async function createCollectionItem(collectionName, data) {
   }
 }
 
+/**
+ * AI가 정리한 미팅 기록과 후속 업무들을 한 번에(전부 성공 또는 전부 취소) 저장합니다.
+ * meetingData가 null이면 업무만 저장합니다. 저장된 미팅과 업무 목록을 반환합니다.
+ */
+export async function createMeetingWithTasks(meetingData, tasksData) {
+  const now = new Date().toISOString()
+  const createdBy = normalizeEmail(auth.currentUser?.email || '')
+  const batch = writeBatch(db)
+
+  let meeting = null
+  if (meetingData) {
+    const meetingRef = doc(collection(db, MEETINGS_COLLECTION))
+    const payload = { ...meetingData, createdBy, createdAt: now, updatedAt: now }
+    batch.set(meetingRef, payload)
+    meeting = { id: meetingRef.id, ...payload }
+  }
+
+  const tasks = tasksData.map((task) => {
+    const taskRef = doc(collection(db, TASKS_COLLECTION))
+    const payload = {
+      ...task,
+      meetingId: meeting ? meeting.id : task.meetingId || '',
+      createdBy,
+      createdAt: now,
+      updatedAt: now,
+    }
+    batch.set(taskRef, payload)
+    return { id: taskRef.id, ...payload }
+  })
+
+  await batch.commit()
+  return { meeting, tasks }
+}
+
 export async function updateCollectionItem(collectionName, id, data) {
   const now = new Date().toISOString()
   const payload = {

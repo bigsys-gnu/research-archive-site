@@ -14,6 +14,7 @@ import {
   X,
 } from 'lucide-react'
 import { useMemo, useState } from 'react'
+import MeetingAiImportPanel from './MeetingAiImportPanel'
 
 export default function MeetingsTab({
   meetings,
@@ -26,6 +27,9 @@ export default function MeetingsTab({
   onDelete,
   onTogglePublic,
   onAnalyzeMeeting,
+  labMembers = [],
+  tasks = [],
+  onImportFromMemo,
 }) {
   const [searchQuery, setSearchQuery] = useState('')
   const [topicFilter, setTopicFilter] = useState('전체')
@@ -53,6 +57,16 @@ export default function MeetingsTab({
 
   return (
     <section className="space-y-6">
+      {/* 관리자에게만 렌더링: 방문자·연구원 화면에는 메모 자동 등록 패널이 존재하지 않습니다. */}
+      {isAdmin && (
+        <MeetingAiImportPanel
+          topics={topics}
+          members={labMembers}
+          existingTasks={tasks}
+          onImport={onImportFromMemo}
+        />
+      )}
+
       <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5">
         <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
           <div>

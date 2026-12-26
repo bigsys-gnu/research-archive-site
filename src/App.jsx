@@ -26,6 +26,7 @@ import {
 import {
   AI_REPORTS_COLLECTION,
   createCollectionItem,
+  createMeetingWithTasks,
   deleteCollectionItem,
   deleteLabMember,
   deleteResearchItemWithRefs,
@@ -224,6 +225,53 @@ export default function App() {
       showNotice(getFirebaseErrorMessage(error), 'warning')
     } finally {
       setIsSaving(false)
+    }
+  }
+
+  const handleSaveAiDraft = async (draftData) => {
+    if (!isAdmin) return false
+    try {
+      const created = await createCollectionItem(IDEAS_COLLECTION, {
+        ...draftData,
+        isPublic: false,
+      })
+      setIdeaDrafts((prev) => [created, ...prev])
+      showNotice('AI 초고를 아이디어함에 비공개로 저장했습니다.')
+      return true
+    } catch (error) {
+      showNotice(getFirebaseErrorMessage(error), 'warning')
+      return false
+    }
+  }
+
+  const handleImportMeetingTasks = async (meetingData, tasksData) => {
+    if (!isAdmin) return false
+    try {
+      const { meeting, tasks: createdTasks } = await createMeetingWithTasks(
+        meetingData,
+        tasksData,
+      )
+      if (meeting) {
+        setMeetings((prev) =>
+          [meeting, ...prev].sort((a, b) =>
+            String(b.meetingDate || b.createdAt || '').localeCompare(
+              String(a.meetingDate || a.createdAt || ''),
+            ),
+          ),
+        )
+      }
+      if (createdTasks.length > 0) {
+        setTasks((prev) => [...createdTasks, ...prev])
+      }
+      showNotice(
+        meeting
+          ? `미팅 기록과 업무 ${createdTasks.length}개를 등록했습니다.`
+          : `업무 ${createdTasks.length}개를 등록했습니다.`,
+      )
+      return true
+    } catch (error) {
+      showNotice(getFirebaseErrorMessage(error), 'warning')
+      return false
     }
   }
 
@@ -715,6 +763,9 @@ export default function App() {
                 onTogglePublic={(item) =>
                   handleTogglePublic(MEETINGS_COLLECTION, setMeetings, item)
                 }
+                labMembers={labMembers}
+                tasks={tasks}
+                onImportFromMemo={handleImportMeetingTasks}
                 onAnalyzeMeeting={(meeting) => {
                   setAiScopePreset({
                     scope: 'meeting',
@@ -790,6 +841,7 @@ export default function App() {
                 onTogglePublic={(item) =>
                   handleTogglePublic(IDEAS_COLLECTION, setIdeaDrafts, item)
                 }
+                onSaveAiDraft={handleSaveAiDraft}
                 onOpenAiAnalysis={() => {
                   setAiScopePreset({
                     scope: 'overall',

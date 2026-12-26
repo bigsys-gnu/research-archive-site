@@ -350,6 +350,12 @@ export default function TopicsTasksTab({
                             AI 도출
                           </span>
                         )}
+                        {task.source === 'ai-meeting' && (
+                          <span className="inline-flex items-center gap-1 rounded-full bg-violet-50 px-2 py-0.5 text-[11px] font-semibold text-violet-700">
+                            <Sparkles className="h-3 w-3" />
+                            미팅 메모 AI
+                          </span>
+                        )}
                       </div>
 
                       {canEditLab ? (
