@@ -11,8 +11,12 @@ import {
   UserPlus,
   Users,
 } from 'lucide-react'
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { ADMIN_EMAIL } from '../firebase'
+import {
+  getStoredApiKey,
+  subscribeApiKeyChange,
+} from '../services/geminiService'
 
 export default function AdminSecurityTab({
   isAdmin,
@@ -27,7 +31,15 @@ export default function AdminSecurityTab({
 }) {
   const [email, setEmail] = useState('')
   const [name, setName] = useState('')
-  const [roleLabel, setRoleLabel] = useState('석사과정 연구원')
+  const [roleLabel, setRoleLabel] = useState('')
+  const [hasBrowserKey, setHasBrowserKey] = useState(() =>
+    Boolean(getStoredApiKey()),
+  )
+  useEffect(
+    () =>
+      subscribeApiKeyChange(() => setHasBrowserKey(Boolean(getStoredApiKey()))),
+    [],
+  )
   const [specialty, setSpecialty] = useState('')
   const [isSubmitting, setIsSubmitting] = useState(false)
   const [isSeeding, setIsSeeding] = useState(false)
@@ -77,7 +89,7 @@ export default function AdminSecurityTab({
           <div className="flex items-center justify-between">
             <h2 className="flex items-center gap-2 text-sm font-bold text-slate-900">
               <KeyRound className="h-4 w-4 text-violet-600" />
-              <span>AI API 보안 관리 (/api/analyze)</span>
+              <span>AI API 키 보안 관리</span>
             </h2>
             <button
               type="button"
@@ -90,33 +102,48 @@ export default function AdminSecurityTab({
 
           <div className="mt-3 space-y-2 text-xs leading-relaxed text-slate-600">
             <p>
-              • <strong>서버리스 프록시 방식:</strong> Gemini API 키가 브라우저
-              코드에 포함되지 않고, Vercel 서버 환경변수(
+              • <strong>대시보드 AI 분석 (서버 키):</strong> Vercel 서버
+              환경변수(
               <code className="rounded bg-slate-100 px-1 py-0.5 font-mono">
                 GEMINI_API_KEY
               </code>
-              )에만 보관됩니다.
+              )에 보관된 키를 사용합니다. 키는 브라우저로 내려가지 않으며,
+              Firebase 로그인 토큰을 서버에서 검증해{' '}
+              <strong>관리자와 활성 연구원</strong>만 실행할 수 있습니다.
             </p>
             <p>
-              • <strong>호출 검증:</strong> 로그인한 사용자의 Firebase ID 토큰을
-              서버에서 검증해 <strong>관리자 또는 활성 연구원</strong>만 AI
-              분석을 실행할 수 있습니다.
+              • <strong>AI 초고 생성·미팅 메모 자동 등록 (브라우저 키):</strong>{' '}
+              관리자가 오른쪽 위 “AI 설정”에서 입력한 키를 이 브라우저의
+              localStorage에만 저장해 사용합니다. 관리자 전용이며 서버·GitHub·
+              Firestore에는 저장되지 않습니다.
             </p>
           </div>
 
-          <div className="mt-4 rounded-xl border border-slate-100 bg-slate-50 p-3 text-xs">
+          <div className="mt-4 space-y-2 rounded-xl border border-slate-100 bg-slate-50 p-3 text-xs">
             {aiServerStatus?.configured ? (
-              <span className="inline-flex items-center gap-1.5 font-semibold text-emerald-700">
-                <CheckCircle2 className="h-4 w-4" />
-                Vercel 서버 환경변수 GEMINI_API_KEY 연결됨 ({aiServerStatus.model})
-              </span>
+              <p className="flex items-center gap-1.5 font-semibold text-emerald-700">
+                <CheckCircle2 className="h-4 w-4 shrink-0" />
+                서버 키 연결됨: 대시보드 AI 분석 사용 가능 ({aiServerStatus.model})
+              </p>
             ) : (
-              <span className="font-medium text-amber-800">
-                ⚠️ 현재 환경에서 GEMINI_API_KEY가 확인되지 않았습니다. Vercel →
-                Settings → Environment Variables에 키를 등록한 뒤 재배포해
+              <p className="font-medium text-amber-800">
+                ⚠️ 서버 키 미설정: 대시보드 AI 분석을 쓰려면 Vercel → Settings →
+                Environment Variables에 GEMINI_API_KEY를 등록한 뒤 재배포(Redeploy)해
                 주세요.
-              </span>
+              </p>
             )}
+            {isAdmin &&
+              (hasBrowserKey ? (
+                <p className="flex items-center gap-1.5 font-semibold text-emerald-700">
+                  <CheckCircle2 className="h-4 w-4 shrink-0" />
+                  브라우저 키 저장됨: AI 초고 생성·미팅 메모 자동 등록 사용 가능
+                </p>
+              ) : (
+                <p className="font-medium text-amber-800">
+                  ⚠️ 브라우저 키 미설정: 오른쪽 위 “AI 설정(API 키)”에서 키를
+                  저장해 주세요.
+                </p>
+              ))}
           </div>
         </div>
 
@@ -200,7 +227,7 @@ export default function AdminSecurityTab({
                 type="text"
                 value={roleLabel}
                 onChange={(e) => setRoleLabel(e.target.value)}
-                placeholder="직책/역할 (예: 석사과정)"
+                placeholder="직책 (예: 석사과정, 박사과정)"
                 className="rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs text-slate-900 focus:border-slate-500 focus:outline-none"
               />
               <div className="flex gap-2">

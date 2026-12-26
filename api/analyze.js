@@ -2,7 +2,7 @@
 
 import { ADMIN_EMAIL, firebaseConfig } from '../src/firebase.js'
 
-const DEFAULT_MODEL = 'gemini-2.5-flash'
+const DEFAULT_MODEL = 'gemini-3.5-flash-lite'
 
 /**
  * Firebase Identity Toolkit REST API로 클라이언트가 보낸 ID 토큰을 검증하고 이메일을 추출합니다.
@@ -192,10 +192,14 @@ export default async function handler(req, res) {
     }
 
     const geminiResponse = await fetch(
-      `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(modelName)}:generateContent?key=${encodeURIComponent(geminiApiKey)}`,
+      `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(modelName)}:generateContent`,
       {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: {
+          'Content-Type': 'application/json',
+          // 키는 URL에 남지 않도록 헤더로만 전달합니다.
+          'x-goog-api-key': geminiApiKey,
+        },
         body: JSON.stringify({
           systemInstruction: {
             parts: [{ text: systemInstruction }],

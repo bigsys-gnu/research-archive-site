@@ -884,7 +884,8 @@ export default function App() {
             서버리스 Gemini AI 연동
           </p>
           <p className="text-slate-400">
-            API 키는 서버 환경변수(GEMINI_API_KEY)에서만 안전하게 관리됩니다
+            AI 키는 서버 환경변수와 관리자 브라우저에만 보관되며 코드·GitHub에는
+            저장되지 않습니다
           </p>
         </div>
       </footer>
