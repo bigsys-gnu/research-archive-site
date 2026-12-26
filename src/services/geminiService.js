@@ -57,6 +57,34 @@ export function getStoredApiKey() {
   }
 }
 
+const KEY_CHANGE_EVENT = 'research-archive-gemini-key-change'
+
+/**
+ * 헤더와 각 AI 패널의 "키 저장됨/미설정" 표시가 함께 바뀌도록 변경을 알립니다.
+ */
+function notifyApiKeyChange() {
+  try {
+    window.dispatchEvent(new Event(KEY_CHANGE_EVENT))
+  } catch {
+    // 이벤트를 보낼 수 없는 환경에서는 표시만 늦게 갱신됩니다.
+  }
+}
+
+/**
+ * 키 저장·삭제(다른 탭에서의 변경 포함)를 구독하고, 구독 해제 함수를 반환합니다.
+ */
+export function subscribeApiKeyChange(callback) {
+  const handleStorage = (event) => {
+    if (event.key === null || event.key === GEMINI_KEY_STORAGE) callback()
+  }
+  window.addEventListener(KEY_CHANGE_EVENT, callback)
+  window.addEventListener('storage', handleStorage)
+  return () => {
+    window.removeEventListener(KEY_CHANGE_EVENT, callback)
+    window.removeEventListener('storage', handleStorage)
+  }
+}
+
 /**
  * 입력한 키를 이 브라우저의 localStorage에만 저장합니다. 성공 여부를 반환합니다.
  */
@@ -65,6 +93,7 @@ export function saveApiKey(apiKey) {
   if (!key) return false
   try {
     window.localStorage.setItem(GEMINI_KEY_STORAGE, key)
+    notifyApiKeyChange()
     return true
   } catch {
     return false
@@ -77,6 +106,7 @@ export function saveApiKey(apiKey) {
 export function removeApiKey() {
   try {
     window.localStorage.removeItem(GEMINI_KEY_STORAGE)
+    notifyApiKeyChange()
     return true
   } catch {
     return false

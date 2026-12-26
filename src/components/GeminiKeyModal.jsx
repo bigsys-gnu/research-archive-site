@@ -2,6 +2,7 @@
 
 import { Eye, EyeOff, KeyRound, ShieldAlert, Trash2, X } from 'lucide-react'
 import { useEffect, useState } from 'react'
+import { createPortal } from 'react-dom'
 import {
   ERROR_MESSAGES,
   getStoredApiKey,
@@ -56,7 +57,8 @@ export default function GeminiKeyModal({ onClose, onChange, notice }) {
     onChange?.(false)
   }
 
-  return (
+  // 헤더의 blur 효과 등 부모 스타일에 갇히지 않도록 화면(body)에 바로 띄웁니다.
+  return createPortal(
     <div
       className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4 backdrop-blur-xs"
       onClick={onClose}
@@ -195,6 +197,7 @@ export default function GeminiKeyModal({ onClose, onChange, notice }) {
           </p>
         </div>
       </div>
-    </div>
+    </div>,
+    document.body,
   )
 }
