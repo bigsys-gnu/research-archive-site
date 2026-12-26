@@ -4,7 +4,6 @@ import {
   BookOpen,
   CalendarDays,
   Eye,
-  KeyRound,
   FileText,
   FolderKanban,
   LayoutDashboard,
@@ -15,12 +14,6 @@ import {
   ShieldCheck,
   UserCheck,
 } from 'lucide-react'
-import { useEffect, useState } from 'react'
-import {
-  getStoredApiKey,
-  subscribeApiKeyChange,
-} from '../services/geminiService'
-import GeminiKeyModal from './GeminiKeyModal'
 
 export default function Header({
   activeTab,
@@ -35,15 +28,6 @@ export default function Header({
   const isAdmin = userRole === 'admin'
   const isMember = userRole === 'member'
   const canAccessLab = isAdmin || isMember
-  const [showKeyModal, setShowKeyModal] = useState(false)
-  const [hasGeminiKey, setHasGeminiKey] = useState(() =>
-    Boolean(getStoredApiKey()),
-  )
-  useEffect(
-    () =>
-      subscribeApiKeyChange(() => setHasGeminiKey(Boolean(getStoredApiKey()))),
-    [],
-  )
 
   const tabs = [
     {
@@ -134,24 +118,6 @@ export default function Header({
                   {user.email}
                 </span>
 
-                {/* 관리자에게만 렌더링되는 AI 설정 버튼 (방문자·연구원 화면에는 없음) */}
-                {isAdmin && (
-                  <button
-                    type="button"
-                    onClick={() => setShowKeyModal(true)}
-                    className="inline-flex items-center gap-1.5 rounded-xl border border-violet-200 bg-violet-50 px-3 py-1.5 text-xs font-semibold text-violet-700 transition hover:bg-violet-100"
-                  >
-                    <KeyRound className="h-3.5 w-3.5" />
-                    <span>AI 설정(API 키)</span>
-                    <span
-                      className={`h-2 w-2 rounded-full ${
-                        hasGeminiKey ? 'bg-emerald-500' : 'bg-slate-300'
-                      }`}
-                      aria-label={hasGeminiKey ? '키 저장됨' : '미설정'}
-                    />
-                  </button>
-                )}
-
                 <button
                   type="button"
                   onClick={onLogout}
@@ -213,9 +179,6 @@ export default function Header({
           })}
         </nav>
       </div>
-      {isAdmin && showKeyModal && (
-        <GeminiKeyModal onClose={() => setShowKeyModal(false)} />
-      )}
     </header>
   )
 }

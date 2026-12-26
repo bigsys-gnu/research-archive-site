@@ -48,6 +48,7 @@ import {
   TOPICS_COLLECTION,
   updateCollectionItem,
 } from './services/firestoreService'
+import { clearLegacyBrowserKey } from './services/geminiService'
 
 export default function App() {
   const [activeTab, setActiveTab] = useState('dashboard')
@@ -87,6 +88,11 @@ export default function App() {
   const isAdmin = userRole === 'admin'
   const canEditLab = userRole === 'admin' || userRole === 'member'
   const currentUserEmail = normalizeEmail(user?.email || '')
+
+  // 예전 버전이 관리자 브라우저에 남긴 Gemini 키를 지웁니다. (이제 키는 서버에만 있습니다)
+  useEffect(() => {
+    clearLegacyBrowserKey()
+  }, [])
 
   const showNotice = useCallback((message, type = 'success') => {
     setNotice({ message, type })
@@ -229,7 +235,7 @@ export default function App() {
   }
 
   const handleSaveAiDraft = async (draftData) => {
-    if (!isAdmin) return false
+    if (!canEditLab) return false
     try {
       const created = await createCollectionItem(IDEAS_COLLECTION, {
         ...draftData,
@@ -245,7 +251,7 @@ export default function App() {
   }
 
   const handleImportMeetingTasks = async (meetingData, tasksData) => {
-    if (!isAdmin) return false
+    if (!canEditLab) return false
     try {
       const { meeting, tasks: createdTasks } = await createMeetingWithTasks(
         meetingData,
@@ -884,7 +890,7 @@ export default function App() {
             서버리스 Gemini AI 연동
           </p>
           <p className="text-slate-400">
-            AI 키는 서버 환경변수와 관리자 브라우저에만 보관되며 코드·GitHub에는
+            AI 키는 서버 환경변수(GEMINI_API_KEY)에만 보관되며 브라우저·GitHub에는
             저장되지 않습니다
           </p>
         </div>

@@ -11,12 +11,8 @@ import {
   UserPlus,
   Users,
 } from 'lucide-react'
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import { ADMIN_EMAIL } from '../firebase'
-import {
-  getStoredApiKey,
-  subscribeApiKeyChange,
-} from '../services/geminiService'
 
 export default function AdminSecurityTab({
   isAdmin,
@@ -32,14 +28,6 @@ export default function AdminSecurityTab({
   const [email, setEmail] = useState('')
   const [name, setName] = useState('')
   const [roleLabel, setRoleLabel] = useState('')
-  const [hasBrowserKey, setHasBrowserKey] = useState(() =>
-    Boolean(getStoredApiKey()),
-  )
-  useEffect(
-    () =>
-      subscribeApiKeyChange(() => setHasBrowserKey(Boolean(getStoredApiKey()))),
-    [],
-  )
   const [specialty, setSpecialty] = useState('')
   const [isSubmitting, setIsSubmitting] = useState(false)
   const [isSeeding, setIsSeeding] = useState(false)
@@ -102,48 +90,35 @@ export default function AdminSecurityTab({
 
           <div className="mt-3 space-y-2 text-xs leading-relaxed text-slate-600">
             <p>
-              • <strong>대시보드 AI 분석 (서버 키):</strong> Vercel 서버
-              환경변수(
+              • <strong>서버 키 한 곳에서 관리:</strong> 대시보드 AI 분석, AI
+              초고 생성, 미팅 메모 자동 등록 모두 Vercel 서버 환경변수(
               <code className="rounded bg-slate-100 px-1 py-0.5 font-mono">
                 GEMINI_API_KEY
               </code>
-              )에 보관된 키를 사용합니다. 키는 브라우저로 내려가지 않으며,
-              Firebase 로그인 토큰을 서버에서 검증해{' '}
-              <strong>관리자와 활성 연구원</strong>만 실행할 수 있습니다.
+              )의 키를 사용합니다. 키는 브라우저·GitHub·Firestore로 내려가지
+              않습니다.
             </p>
             <p>
-              • <strong>AI 초고 생성·미팅 메모 자동 등록 (브라우저 키):</strong>{' '}
-              관리자가 오른쪽 위 “AI 설정”에서 입력한 키를 이 브라우저의
-              localStorage에만 저장해 사용합니다. 관리자 전용이며 서버·GitHub·
-              Firestore에는 저장되지 않습니다.
+              • <strong>호출 검증:</strong> 로그인한 사용자의 Firebase ID 토큰을
+              서버에서 검증해 <strong>관리자와 활성 연구원</strong>만 AI 기능을
+              실행할 수 있습니다. 모든 사용자가 키 하나의 호출 한도를 함께
+              사용합니다.
             </p>
           </div>
 
-          <div className="mt-4 space-y-2 rounded-xl border border-slate-100 bg-slate-50 p-3 text-xs">
+          <div className="mt-4 rounded-xl border border-slate-100 bg-slate-50 p-3 text-xs">
             {aiServerStatus?.configured ? (
               <p className="flex items-center gap-1.5 font-semibold text-emerald-700">
                 <CheckCircle2 className="h-4 w-4 shrink-0" />
-                서버 키 연결됨: 대시보드 AI 분석 사용 가능 ({aiServerStatus.model})
+                서버 키 연결됨: 모든 AI 기능 사용 가능 ({aiServerStatus.model})
               </p>
             ) : (
               <p className="font-medium text-amber-800">
-                ⚠️ 서버 키 미설정: 대시보드 AI 분석을 쓰려면 Vercel → Settings →
-                Environment Variables에 GEMINI_API_KEY를 등록한 뒤 재배포(Redeploy)해
-                주세요.
+                ⚠️ 서버 키 미설정: AI 기능을 쓰려면 Vercel → Settings →
+                Environment Variables에 GEMINI_API_KEY를 등록한 뒤
+                재배포(Redeploy)해 주세요.
               </p>
             )}
-            {isAdmin &&
-              (hasBrowserKey ? (
-                <p className="flex items-center gap-1.5 font-semibold text-emerald-700">
-                  <CheckCircle2 className="h-4 w-4 shrink-0" />
-                  브라우저 키 저장됨: AI 초고 생성·미팅 메모 자동 등록 사용 가능
-                </p>
-              ) : (
-                <p className="font-medium text-amber-800">
-                  ⚠️ 브라우저 키 미설정: 오른쪽 위 “AI 설정(API 키)”에서 키를
-                  저장해 주세요.
-                </p>
-              ))}
           </div>
         </div>
 

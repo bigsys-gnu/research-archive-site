@@ -1,64 +1,8 @@
 // Vercel 서버리스 함수로서 Firebase 로그인 토큰을 검증하고 서버 환경변수의 Gemini API를 안전하게 호출합니다.
 
-import { ADMIN_EMAIL, firebaseConfig } from '../src/firebase.js'
+import { checkLabAuthorization, verifyFirebaseIdToken } from './_lib.js'
 
 const DEFAULT_MODEL = 'gemini-3.5-flash-lite'
-
-/**
- * Firebase Identity Toolkit REST API로 클라이언트가 보낸 ID 토큰을 검증하고 이메일을 추출합니다.
- */
-async function verifyFirebaseIdToken(idToken) {
-  const response = await fetch(
-    `https://identitytoolkit.googleapis.com/v1/accounts:lookup?key=${firebaseConfig.apiKey}`,
-    {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ idToken }),
-    },
-  )
-
-  if (!response.ok) {
-    return null
-  }
-
-  const data = await response.json()
-  const userInfo = data?.users?.[0]
-  if (!userInfo || !userInfo.email || !userInfo.emailVerified) {
-    return null
-  }
-
-  return {
-    email: userInfo.email.trim().toLowerCase(),
-    displayName: userInfo.displayName || '',
-  }
-}
-
-/**
- * 관리자 또는 Firestore lab_members에 등록된 활성 연구원인지 확인합니다.
- */
-async function checkLabAuthorization(email, idToken) {
-  if (email === ADMIN_EMAIL.trim().toLowerCase()) {
-    return { authorized: true, role: 'admin' }
-  }
-
-  const docUrl = `https://firestore.googleapis.com/v1/projects/${firebaseConfig.projectId}/databases/(default)/documents/lab_members/${encodeURIComponent(email)}`
-  const response = await fetch(docUrl, {
-    headers: {
-      Authorization: `Bearer ${idToken}`,
-    },
-  })
-
-  if (!response.ok) {
-    return { authorized: false, role: 'visitor' }
-  }
-
-  const docData = await response.json()
-  const isActive = docData?.fields?.active?.booleanValue === true
-  return {
-    authorized: isActive,
-    role: isActive ? 'member' : 'visitor',
-  }
-}
 
 /**
  * Gemini 모델이 반환한 JSON 문자열을 안전하게 파싱합니다.

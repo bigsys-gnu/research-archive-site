@@ -57,8 +57,8 @@ export default function MeetingsTab({
 
   return (
     <section className="space-y-6">
-      {/* 관리자에게만 렌더링: 방문자·연구원 화면에는 메모 자동 등록 패널이 존재하지 않습니다. */}
-      {isAdmin && (
+      {/* 관리자·등록 연구원에게만 렌더링: 방문자 화면에는 AI 패널이 존재하지 않습니다. */}
+      {canEditLab && (
         <MeetingAiImportPanel
           topics={topics}
           members={labMembers}
